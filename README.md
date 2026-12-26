@@ -18,8 +18,8 @@ These two types of expression could capture what we know and how we know it.
 
 [Two homes on Willow Lane](examples/houses/houses_walkthrough.md) takes you from three judgments about a building to two views of the same homes. One shows how the buildings are put together. The other shows who owns each home and where it is.
 
-1. Download [Origami](origami.html) and the [start file](examples/houses/houses_walkthrough_start.abstract). On GitHub, use **Download raw file** for each.
-2. Open `origami.html` in your browser. Click **Open** and select the start file.
+1. Download [Origami 1.0.0](origami_1.0.0.html) and the [start file](examples/houses/houses_walkthrough_start.abstract). On GitHub, use **Download raw file** for each.
+2. Open `origami_1.0.0.html` in your browser. Click **Open** and select the start file.
 3. Follow the [walkthrough](examples/houses/houses_walkthrough.md), or open the [completed example](examples/houses/houses_walkthrough_complete.abstract) and switch between **buildings** and **ownership**.
 
 ## Language documentation

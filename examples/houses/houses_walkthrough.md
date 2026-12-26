@@ -2,8 +2,8 @@
 
 ## Step 0. Open the start file
 
-1. Download [Origami](../../origami.html) and [houses_walkthrough_start.abstract](houses_walkthrough_start.abstract). On GitHub, use **Download raw file** for each.
-2. Open `origami.html` in your browser.
+1. Download [Origami 1.0.0](../../origami_1.0.0.html) and [houses_walkthrough_start.abstract](houses_walkthrough_start.abstract). On GitHub, use **Download raw file** for each.
+2. Open `origami_1.0.0.html` in your browser.
 3. Click **Open** and select `houses_walkthrough_start.abstract`. Open the same file in a text editor so you can compare the judgments with the diagram.
 
 When you click **Save**, your browser may download a new copy. Continue with the most recently saved file in both Origami and your editor.
