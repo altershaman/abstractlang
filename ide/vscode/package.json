@@ -1,9 +1,9 @@
 {
   "name": "abstractlang",
-  "displayName": "Abstract",
+  "displayName": "abstract language",
   "publisher": "abstractlang",
   "version": "1.0.0",
-  "description": "Abstract language support through the standard Abstract LSP",
+  "description": "abstract language support through the standard abstractlang LSP",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,15 +18,16 @@
   ],
   "main": "./dist/extension.cjs",
   "activationEvents": [
-    "onLanguage:abstract"
+    "onLanguage:abstractlang",
+    "onLanguage:markdown"
   ],
   "contributes": {
     "languages": [
       {
-        "id": "abstract",
+        "id": "abstractlang",
         "aliases": [
-          "Abstract",
-          "abstract"
+          "abstract language",
+          "abstractlang"
         ],
         "extensions": [
           ".abstract"
@@ -36,50 +37,58 @@
     ],
     "grammars": [
       {
-        "language": "abstract",
-        "scopeName": "source.abstract",
-        "path": "./syntaxes/abstract.tmLanguage.json"
+        "language": "abstractlang",
+        "scopeName": "source.abstractlang",
+        "path": "./syntaxes/abstractlang.tmLanguage.json"
       }
     ],
     "commands": [
       {
-        "command": "abstract.restartLanguageServer",
-        "title": "Abstract: Restart Language Server"
+        "command": "abstractlang.restartLanguageServer",
+        "title": "abstract language: Restart Language Server"
       }
     ],
     "configuration": {
-      "title": "Abstract",
+      "title": "abstract language",
       "properties": {
-        "abstract.server.path": {
+        "abstractlang.server.path": {
           "type": "string",
           "default": "",
-          "description": "Optional path to an Abstract 1.x LSP Node entry point. Leave empty to use the bundled server."
+          "description": "Optional path to an abstractlang 1.x LSP Node entry point. Leave empty to use the bundled server."
+        },
+        "abstractlang.markdown.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable abstractlang fenced-block highlighting in Markdown. A configured referents server can also supply prose references and attributes."
         }
       }
     },
     "configurationDefaults": {
-      "[abstract]": {
+      "[abstractlang]": {
         "editor.semanticHighlighting.enabled": true,
         "editor.inlayHints.enabled": "on",
         "editor.codeLens": false
       },
       "editor.semanticTokenColorCustomizations": {
         "rules": {
-          "term.rootAbstraction:abstract": {
+          "term.rootAbstraction:abstractlang": {
             "bold": true
           },
-          "bang:abstract": {
+          "bang:abstractlang": {
             "foreground": "#D8B48A",
             "bold": false
           }
         }
+      },
+      "[markdown]": {
+        "editor.semanticHighlighting.enabled": true
       }
     },
     "semanticTokenTypes": [
       {
         "id": "term",
         "superType": "variable",
-        "description": "An Abstract term"
+        "description": "An abstract language term"
       },
       {
         "id": "dot",
@@ -99,7 +108,7 @@
       {
         "id": "colon",
         "superType": "operator",
-        "description": "The contextual reference colon"
+        "description": "the domain separator"
       }
     ],
     "semanticTokenModifiers": [
@@ -113,7 +122,7 @@
       },
       {
         "id": "reference",
-        "description": "Term in an explicit contextual reference"
+        "description": "Term in a language reference"
       },
       {
         "id": "rootAbstraction",
@@ -122,34 +131,67 @@
     ],
     "semanticTokenScopes": [
       {
-        "language": "abstract",
+        "language": "abstractlang",
         "scopes": {
           "term": [
-            "variable.other.abstract"
+            "variable.other.abstractlang"
           ],
           "term.concretization": [
-            "variable.other.abstract"
+            "variable.other.abstractlang"
           ],
           "term.abstraction": [
-            "entity.name.type.abstract"
+            "entity.name.type.abstractlang"
           ],
           "term.concretization.abstraction": [
-            "entity.name.function.abstract"
+            "entity.name.function.abstractlang"
           ],
           "dot": [
-            "keyword.operator.abstraction.abstract"
+            "keyword.operator.abstraction.abstractlang"
           ],
           "doubleColon": [
-            "keyword.operator.abstraction.abstract"
+            "keyword.operator.abstraction.abstractlang"
           ],
           "bang": [
-            "keyword.operator.negation.abstract"
+            "keyword.operator.negation.abstractlang"
           ],
           "colon": [
-            "keyword.operator.abstraction.abstract"
+            "keyword.operator.abstraction.abstractlang"
+          ]
+        }
+      },
+      {
+        "language": "markdown",
+        "scopes": {
+          "term": [
+            "variable.other.abstractlang"
+          ],
+          "term.concretization": [
+            "variable.other.abstractlang"
+          ],
+          "term.abstraction": [
+            "entity.name.type.abstractlang"
+          ],
+          "term.concretization.abstraction": [
+            "entity.name.function.abstractlang"
+          ],
+          "dot": [
+            "keyword.operator.abstraction.abstractlang"
+          ],
+          "doubleColon": [
+            "keyword.operator.abstraction.abstractlang"
+          ],
+          "bang": [
+            "keyword.operator.negation.abstractlang"
+          ],
+          "colon": [
+            "keyword.operator.abstraction.abstractlang"
           ]
         }
       }
+    ],
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./preview.css"
     ]
   },
   "dependencies": {
@@ -160,7 +202,8 @@
     "syntaxes",
     "language-configuration.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "preview.css"
   ],
   "scripts": {
     "vscode:prepublish": "node ../build.mjs"

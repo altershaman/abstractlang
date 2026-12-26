@@ -1,30 +1,33 @@
-# Abstract
+# abstract language
+*Abstractlang is a language for humans and AI to express, examine and develop understanding together. It records knowledge claims through judgments about relationships and their abstractions. [More reasoning...](docs/why.md)*
 
-Abstract records knowledge claims through judgments about relationships and their abstractions. Matching words coincide by default; contextual references, detachment and explicit identity let authors refine concept identity.
+```abstractlang
+// affirmative judgments
+roof.house::part.whole              // claim that part.whole relation is abstarction above roof.house relation
+house.address::building.location        // another judgment comprising 'house' -- the word symbolizing concept percepted
+building.location::object.spatial   // abstractions are chaining and forming tree-like structures
 
-```abstract
-engine.car::part.whole
-motor.car::power_unit.mechanism
-(engine:part.whole).(motor:power_unit.mechanism)::.
+// negating judgment
+house.address!part.whole            // claim that part.whole relation is not abstracting house.address relation
 ```
+These two expresson types could cover what we know and how we know anything. That's the core of abstractlang. [Core and more...](docs/core.md)
 
-This repository provides the reusable language implementation and standard tools. Development is ongoing. The Knowledge structures extension is a specification draft; its ontology and domain syntax is not implemented by the parser.
+
+Try the [vehicle example](examples/vehicle.abstract). It uses a single file to distinguish concepts by domain, group claims into topics, select abstractions for ontologies and attach literal values.
 
 ## Components
 
 | Directory | Responsibility |
 |---|---|
-| `core/` | Parser, expansion, interpretation, type declarations and tests |
-| `core/docs/` | Original language specification and supporting articles |
-| `service/` | Standard analysis, diagnostics, navigation, completion, semantic tokens, hints, detachment proposals and a separate Node file resolver |
-| `lsp/` | Standard stdio language server, protocol documentation and tests |
+| `core/` | Parsing, expansion, interpretation, selections and type declarations |
+| `docs/` | [Language](docs/core.md), [shorthand](docs/sugar.md), [documents](docs/document.md) and [collisions](docs/collisions.md) |
+| `service/` | Diagnostics, navigation, completion and semantic tokens |
+| `lsp/` | Standard language server over stdio |
 | `cli/` | Read-only validation, expansion and inspection for terminals and agents |
-| `ide/` | Reference VS Code and Zed clients for the standard LSP |
-| `extensions/knowledge-structures/` | Proposed ontology and domain specifications |
+| `ide/` | Reference VS Code and Zed clients |
+| `extensions/knowledge-structures/` | [How domains, topics and ontologies work together](extensions/knowledge-structures/README.md) |
 
-Start with [why](core/docs/why.md), [core](core/docs/core.md) and [sugar](core/docs/sugar.md). See [Knowledge structures](extensions/knowledge-structures/README.md) for the extension. The original language documents live in `core/docs/`; there are no generated documentation copies.
-
-Core has no filesystem, UI or editor dependency. Service builds on core. The LSP uses service; the CLI uses core and the service file resolver. Reference IDE clients live in `ide/` with optional build dependencies. Markdown integration, visualizations and storage belong to ecosystem applications.
+The standard tools interpret each file independently. The bundled IDE server also highlights `abstractlang` fences in Markdown. External referents, composition and presentation preferences belong to applications.
 
 ## Setup and verification
 
@@ -41,16 +44,16 @@ The JavaScript sources run directly. No compilation or bundle build is required 
 ## Standard tools
 
 ```sh
-node lsp/bin/abstract-lsp.js --stdio
-node cli/bin/abstract.js validate --json /path/to/main.abstract
-node cli/bin/abstract.js inspect --json /path/to/main.abstract
+node lsp/bin/abstractlang-lsp.js --stdio
+node cli/bin/abstractlang.js validate --json /path/to/main.abstract
+node cli/bin/abstractlang.js inspect --json /path/to/main.abstract
 ```
 
-Configure an IDE's LSP client to launch `node` with the absolute path to `lsp/bin/abstract-lsp.js` and `--stdio`. Stdout is reserved for protocol messages. See the [LSP guide](lsp/README.md) and [CLI guide](cli/README.md).
+Configure an IDE's LSP client to launch `node` with the absolute path to `lsp/bin/abstractlang-lsp.js` and `--stdio`. Stdout is reserved for protocol messages. See the [LSP guide](lsp/README.md) and [CLI guide](cli/README.md).
 
 ## Reference IDE clients
 
-See [ide/README.md](ide/README.md) for VS Code and Zed builds, installation and server configuration. Their build requirements are separate from the standard language tools.
+See [ide/README.md](ide/README.md) for VS Code and Zed builds, installation and server configuration. Both clients bundle the parser, service and LSP; their defaults need no source checkout or server override. Zed requires semantic tokens enabled for highlighting, as described in the IDE guide. Their build requirements are separate from the standard language tools.
 
 ## Use as a submodule
 
@@ -61,8 +64,8 @@ git submodule add https://github.com/altershaman/abstractlang.git vendor/abstrac
 npm --prefix vendor/abstractlang ci
 ```
 
-For an existing checkout, initialize submodules with `git submodule update --init --recursive`, then install dependencies in the submodule. The consuming repository records the selected Abstract commit. Updating that commit and rebuilding any generated application artifacts are explicit host-project actions.
+For an existing checkout, initialize submodules with `git submodule update --init --recursive`, then install dependencies in the submodule. The consuming repository records the selected abstractlang commit. Updating that commit and rebuilding any generated application artifacts are explicit host-project actions.
 
 Applications may call the libraries directly. Browser consumers can bundle core and the browser-safe `@abstractlang/service/analysis` entry point or selected pure service modules. The Node file resolver is separate. CLI and LSP processes are optional application entry points, not prerequisites for direct library use.
 
-This source repository is licensed under [MIT](LICENSE). Repository metadata points to the existing Abstractlang remote; these instructions do not imply that local changes have already been pushed there.
+This source repository is licensed under [MIT](LICENSE). Repository metadata points to the existing abstractlang remote; these instructions do not imply that local changes have already been pushed there.

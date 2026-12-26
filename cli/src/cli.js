@@ -2,9 +2,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {interpret,expand,VERSION} from '@abstractlang/core';
-import {fileResolver} from '@abstractlang/service/files';
-const schema='abstract.cli.v1';
-export const help=`Usage: abstract <validate|expand|inspect> [--json] [--core] [--] FILE...\nUse - for stdin. Commands never modify input files.\nExit codes: 0 valid syntax, 1 syntax errors, 2 command/file errors.\nCollisions and unresolved references are findings, not syntax rejection.\n`;
+const schema='abstractlang.cli.v1';
+export const help=`Usage: abstractlang <validate|expand|inspect> [--json] [--core] [--] FILE...\nUse - for stdin. Commands never modify input files.\nExit codes: 0 valid syntax, 1 syntax errors, 2 command/file errors.\nCollisions and unresolved references are findings, not syntax rejection.\n`;
 export async function runCLI(args,{version=VERSION}={}){
   const json=args.includes('--json');
   if(args.includes('--help')||args.includes('-h')){process.stdout.write(help);return 0;}
@@ -24,9 +23,9 @@ export async function runCLI(args,{version=VERSION}={}){
     const path=filename==='-'?'-':resolve(filename);let source;
     try{if(path==='-'){source='';process.stdin.setEncoding('utf8');for await(const chunk of process.stdin)source+=chunk;}else source=await readFile(path,'utf8');}
     catch(error){response.errors.push({code:'read-error',path,message:error.message});code=2;continue;}
-    const options={uri:pathToFileURL(path==='-'?resolve('stdin.abstract'):path).href,sourceRegistrations:syntax!=='core',resolveFile:fileResolver(),syntax};
+    const options={uri:pathToFileURL(path==='-'?resolve('stdin.abstract'):path).href,syntax};
     const graph=interpret(source,options),expanded=command==='expand'?expand(graph.documents[0].document):null;
-    const file={path,valid:graph.valid,diagnostics:graph.diagnostics,collisions:graph.collisions,...(expanded?{complete:expanded.complete,text:expanded.text}:{}),...(command==='inspect'?{contexts:graph.contexts,terms:graph.terms,judgments:graph.judgments,identities:graph.identities,distinctions:graph.distinctions,detachments:graph.detachments}:{} )};
+    const file={path,valid:graph.valid,diagnostics:graph.diagnostics,collisions:graph.collisions,...(expanded?{complete:expanded.complete,text:expanded.text}:{}),...(command==='inspect'?{domains:graph.domains,topics:graph.topics,ontologies:graph.ontologies,attributions:graph.attributions,relations:graph.relations,terms:graph.terms,judgments:graph.judgments}:{} )};
     response.files.push(file);if(!graph.valid&&code!==2)code=1;
     if(!json){
       for(const d of graph.diagnostics)process.stderr.write(`${path}:${d.range.start.line+1}:${d.range.start.character+1}: ${d.severity} ${d.code}: ${d.message}\n`);

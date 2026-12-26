@@ -1,0 +1,20 @@
+{
+    @parts: 'parts.abstract' // foreign imported namespace
+    @countries: 'locs/locals.abstract' // another one
+    @cars: 'self' //current file native namespace; could be altered when file imported by another file
+}
+
+
+
+a.b::c.d
+a.e::c.d      //a coincides a in line 1
+a:x.f::c.d    // a detached from coincedence in lines 1 and 2; x-specifier
+              // a:x keeps all attributes of a referred as [A](a>title)
+              // a:x could have its own attributes and values referred as [ax](a:x>type)
+'a.x'.f::c.d  // 'a.x' absolutely different than a or a.x [axxx]('a.x'>title)
+
+
+a:x:y.g::c.d  // detached from a:x with y specifier
+
+a:x@parts.a:x@cars!.            // not coincided
+motor@cars.engine@parts::.      // coincided (attributes merged)

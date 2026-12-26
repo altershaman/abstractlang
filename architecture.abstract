@@ -1,3 +1,48 @@
+bob.rob::.brother
+//lang logic
+judgments.lang::part.whole
+negations.judgments::part.whole
+contradictions.negations::part.whole
+correspondence.judgments::part.whole
+symetry.judgments::part.whole
+entangelments.correspondence::part.whole
+cycles.correspondence::part.whole
+shorthands.judgments::part.whole
+chains.shorthands::part.whole
+blocks.shorthands::part.whole
+
+
+including
+git
+db
+    .storage::part.whole
+abstract_files
+referents
+    .including::part.whole
+
+composition.lang::part.whole
+taxonomies
+ontologies
+domains
+    .composition::part.whole
+
+contexts.lang::part.whole
+detachment
+coincedence
+identity
+    .contexts::part.whole
+
+versioning.lang::part.whole
+planning
+history
+states
+timeline
+    .versioning::part.whole
+
+origami
+ide
+    .presentation::part.whole
+
 
 std_capabilities.std_services
 std_cli.core
@@ -29,4 +74,51 @@ user.required*repo
 user.runtime*repo
 repo.title:"repo"
 
-`origami = {"ontologies":[{"key":"repo","presentation":{"nesting":["member.union"],"edges":["user.required","user.runtime"],"off":[],"hideNodes":[]}}],"styles":{"notations":{},"type_notation":{}},"taxonomy":{"nesting":[],"edges":["abstraction"],"off":[],"hideNodes":[]},"exposures":[]}
+*logical
+part.whole*logical
+logical.title:"logical"
+
+{
+  "origami": {
+    "ontologies": [
+      {
+        "key": "repo",
+        "presentation": {
+          "nesting": [
+            "member.union"
+          ],
+          "edges": [
+            "user.required",
+            "user.runtime"
+          ],
+          "off": [],
+          "hideNodes": []
+        }
+      },
+      {
+        "key": "logical",
+        "presentation": {
+          "nesting": [
+            "part.whole"
+          ],
+          "edges": [],
+          "off": [],
+          "hideNodes": []
+        }
+      }
+    ],
+    "styles": {
+      "notations": {},
+      "type_notation": {}
+    },
+    "taxonomy": {
+      "nesting": [],
+      "edges": [
+        "abstraction"
+      ],
+      "off": [],
+      "hideNodes": []
+    },
+    "exposures": []
+  }
+}

@@ -1,7 +1,7 @@
 {
   "name": "@abstractlang/service",
   "version": "1.0.0",
-  "description": "Reusable Abstract document analysis and navigation service",
+  "description": "Reusable abstract language document analysis and navigation service",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -25,19 +25,25 @@
     "./navigation": {
       "types": "./src/navigation.d.ts",
       "import": "./src/navigation.js"
+    },
+    "./markdown": {
+      "types": "./src/markdown.d.ts",
+      "import": "./src/markdown.js"
     }
   },
   "files": [
     "src",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "docs"
   ],
   "engines": {
     "node": ">=20"
   },
   "license": "MIT",
   "dependencies": {
-    "@abstractlang/core": "1.0.0"
+    "@abstractlang/core": "1.0.0",
+    "mdast-util-from-markdown": "2.1.0"
   },
   "repository": {
     "type": "git",

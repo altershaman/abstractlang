@@ -1,15 +1,12 @@
-import JSON5 from 'json5';
 import {sourceContext} from './source.js';
 import {expandStatements} from './expansion.js';
 
 export function termText(term){
-  if(term.kind==='Qualified')return '('+referenceText(term.reference)+')';
   if(term.kind==='Pair')return termText(term.sourceTerm)+'.'+termText(term.targetTerm);
   return term.name;
 }
-export function referenceText(ref){return ref.context?ref.word+':'+termText(ref.context)+(ref.sourceAlias?'@'+ref.sourceAlias:''):ref.word;}
 const namePattern=/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]*/u;
-function reader(text,start,ctx,{syntax='sugar',sourceRegistrations=false}={}){
+function reader(text,start,ctx,{syntax='sugar'}={}){
   const tokens=[];let i=0;
   while(i<text.length){
     if(/[ \t]/u.test(text[i])){i++;continue;}
@@ -17,47 +14,86 @@ function reader(text,start,ctx,{syntax='sugar',sourceRegistrations=false}={}){
     const from=i,name=namePattern.exec(text.slice(i));
     if(name){i+=name[0].length;tokens.push({kind:'name',value:name[0],range:ctx.range(start+from,start+i)});continue;}
     if(text.startsWith('::',i)){tokens.push({value:'::',range:ctx.range(start+i,start+i+2)});i+=2;continue;}
-    if('.!:()@'.includes(text[i])){tokens.push({value:text[i],range:ctx.range(start+i,start+i+1)});i++;continue;}
+    if('.!:@'.includes(text[i])){tokens.push({value:text[i],range:ctx.range(start+i,start+i+1)});i++;continue;}
     ctx.report('unexpected-character','Unexpected character '+JSON.stringify(text[i])+'.',ctx.range(start+i,start+i+1));return null;
   }
-  let at=0,depth=0;
-  const fail=message=>{const error=new Error(message);error.range=tokens[at]?.range||ctx.range(start+text.length);throw error;};
+  let at=0;
+  const fail=(message,range)=>{const error=new Error(message);error.range=range||tokens[at]?.range||ctx.range(start+text.length);throw error;};
   const take=value=>{if(tokens[at]?.value!==value)fail('Expected '+value+'.');return tokens[at++];};
   function atom(){
-    if(++depth>128)fail('Reference nesting exceeds 128 levels.');
-    let term;const token=tokens[at];
-    if(token?.kind==='name'){at++;term={kind:'Reference',name:token.value,nameRange:token.range,range:token.range};}
-    else if(token?.value==='('){const open=take('('),ref=reference(),close=take(')');term={kind:'Qualified',reference:ref,range:{start:open.range.start,end:close.range.end}};}
-    else fail('Expected a word or parenthesized contextual reference.');
-    depth--;return term;
+    const token=tokens[at];
+    if(token?.kind!=='name')fail('Expected a concept name.');
+    at++;
+    const names=[token.value];let end=token.range.end;
+    while(tokens[at]?.value===':'){
+      if(tokens[at].range.start.offset!==end.offset)fail('A domain must follow its concept without whitespace.');
+      take(':');const domain=tokens[at];
+      if(domain?.kind!=='name'||domain.range.start.offset!==end.offset+1)fail('Expected a domain immediately after :.');
+      at++;names.push(domain.value);end=domain.range.end;
+    }
+    const range={start:token.range.start,end};
+    return {kind:'Reference',name:names.join(':'),nameRange:range,range};
   }
   function relation(){
-    if(tokens[at]?.value==='.'){if(syntax==='core')fail('Shared abstraction shorthand is not core syntax.');take('.');const word=atom();if(word.kind!=='Reference')fail('Shared abstraction shorthand requires one word.');return makePair(word,word);}
+    if(tokens[at]?.value==='.'){
+      if(syntax==='core')fail('Shared abstraction shorthand is not core syntax.');
+      take('.');const word=atom();return makePair(word,word);
+    }
     const first=atom();
-    if(tokens[at]?.value==='.'&&tokens[at+1]&&['name','('].includes(tokens[at+1].kind||tokens[at+1].value)){take('.');return makePair(first,atom());}
+    if(tokens[at]?.value==='.'&&tokens[at+1]?.kind==='name'){take('.');return makePair(first,atom());}
     return first;
   }
-  function reference(){
-    const word=tokens[at];if(word?.kind!=='name')fail('A contextual reference begins with a word.');at++;take(':');
-    const context=relation();if(context.kind==='Pair'&&[context.sourceTerm,context.targetTerm].some(t=>t.kind!=='Reference'))fail('A reference context must contain two words.');if(context.kind!=='Pair')fail('A contextual reference requires a complete abstraction context.');
-    let sourceAlias,sourceRange;if(tokens[at]?.value==='@'){if(!sourceRegistrations)fail('Source qualification requires the document extension.');take('@');const source=tokens[at];if(source?.kind!=='name')fail('Expected a source alias.');at++;sourceAlias=source.value;sourceRange=source.range;}
-    return {kind:'ContextReference',word:word.value,nameRange:word.range,context,sourceAlias,sourceRange,range:{start:word.range.start,end:(sourceRange||context.range).end}};
-  }
-  return {tokens,atom,relation,reference,take,fail,get at(){return at;},get current(){return tokens[at];},get next(){return tokens[at+1];},get done(){return at===tokens.length;}};
+  return {tokens,atom,relation,take,fail,get current(){return tokens[at];},get next(){return tokens[at+1];},get done(){return at===tokens.length;}};
 }
 function makePair(sourceTerm,targetTerm){return {kind:'Pair',sourceTerm,targetTerm,source:termText(sourceTerm),target:termText(targetTerm),range:{start:sourceTerm.range.start,end:targetTerm.range.end}};}
-export function parseContextReference(source,options={}){
+
+const word=namePattern.source.slice(1);
+const qualified=word+'(?::'+word+')*';
+const topic=word+'(?:\\.'+word+')*';
+const topicLine=new RegExp('^#\\s*('+topic+')\\s*$','u');
+const ontologyLine=new RegExp('^@('+word+')\\s*$','u');
+const conceptPattern=new RegExp('^'+qualified+'$','u');
+const assignment=new RegExp('^('+qualified+'(?:\\.'+qualified+')?|:'+qualified+'|#'+topic+'|@'+word+')\\s*>\\s*('+word+')\\s*=\\s*','u');
+
+export function parseReference(source){
   if(typeof source!=='string')throw new TypeError('Reference source must be text.');
-  if(source.includes('\n')||source.includes('\r')){const ctx=sourceContext(source);ctx.report('reference-syntax','A reference occupies one physical line.',ctx.range(0,source.length));return {reference:null,diagnostics:ctx.diagnostics};}
-  if(options.syntax&&!['core','sugar'].includes(options.syntax))throw new TypeError('syntax must be core or sugar.');
-  const ctx=sourceContext(source);let reference=null;
-  try{const r=reader(source,0,ctx,options);if(r){reference=r.reference();if(!r.done)r.fail('Unexpected text after contextual reference.');}}catch(error){ctx.report('reference-syntax',error.message,error.range||ctx.range(0,source.length));}
-  return {reference:ctx.diagnostics.length?null:reference,diagnostics:ctx.diagnostics};
+  const ctx=sourceContext(source),range=ctx.range(0,source.length);
+  const reference=conceptPattern.test(source)?{kind:'Reference',name:source,nameRange:range,range}:null;
+  if(!reference)ctx.report('reference-syntax','Expected a word with optional :domain segments.',range);
+  return {reference,diagnostics:ctx.diagnostics};
+}
+
+function attribution(text,start,ctx){
+  const match=assignment.exec(text);
+  if(!match){
+    ctx.report('attribution-syntax','Expected target>attribute = literal.',ctx.range(start,start+text.length));
+    return;
+  }
+  const [,target,key]=match,rest=text.slice(match[0].length);
+  const literal=/^("(?:[^"\\\x00-\x1f]|\\.)*"|'(?:[^'\\\x00-\x1f]|\\.)*'|true|false|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*(?:\/\/.*)?$/u.exec(rest)?.[1];
+  const from=start+match[0].length;
+  let value;
+  try{
+    if(!literal)throw new Error();
+    // Normalize single-quoted strings without touching escaped backslashes.
+    const normalized=literal[0]==="'"?'"'+literal.slice(1,-1).replace(/\\.|"/g,s=>s==="\\'"?"'":s==='"'?'\\"':s)+'"':literal;
+    value=JSON.parse(normalized);
+    if(typeof value==='number'&&!Number.isFinite(value))throw new Error();
+  }catch{
+    ctx.report('invalid-literal','Use a quoted string, a finite number or true or false.',ctx.range(from,start+text.length));
+    return;
+  }
+  const keyStart=start+text.indexOf(key,text.indexOf('>')+1);
+  const targetKind=target.startsWith('#')?'topic':target.startsWith('@')?'ontology':target.startsWith(':')?'domain':target.includes('.')?'relation':'concept';
+  const node={kind:'Attribution',target,targetKind,key,value,targetRange:ctx.range(start,start+target.length),
+    keyRange:ctx.range(keyStart,keyStart+key.length),valueRange:ctx.range(from,from+literal.length)};
+  if(targetKind==='relation')node.pair=reader(target,start,ctx).relation();
+  return node;
 }
 
 export function parseContextDocument(source,options={}){
-  if(typeof source!=='string')throw new TypeError('Abstract source must be text.');
-  const {syntax='sugar',sourceRegistrations=false}=options;
+  if(typeof source!=='string')throw new TypeError('abstract language source must be text.');
+  const {syntax='sugar'}=options;
   if(!['core','sugar'].includes(syntax))throw new TypeError('syntax must be core or sugar.');
   const ctx=sourceContext(source),flat=[];let offset=0,blankBefore=false,indentStyle=null;
   for(const raw of source.split('\n')){
@@ -65,28 +101,26 @@ export function parseContextDocument(source,options={}){
     if(!text||text.startsWith('//')){if(!text)blankBefore=true;offset+=raw.length+1;continue;}
     if(space&&syntax!=='core'){const style=space.includes('\t')?'tabs':'spaces';if((style==='tabs'&&space.includes(' '))||(indentStyle&&style!==indentStyle))ctx.report('mixed-indentation','Use spaces or tabs consistently for indentation.',ctx.range(offset+bom,start));else indentStyle=style;}
     let node;
-    if(text.startsWith('@')&&sourceRegistrations){
-      const match=/^@([\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]*)\.path\s*:\s*(.+)$/u.exec(text);
-      try{if(!match)throw new Error();const path=JSON5.parse(match[2]);if(typeof path!=='string'||!path.trim())throw new Error();node={kind:'ExternalSource',name:match[1],path,nameRange:ctx.range(start+1,start+1+match[1].length)};}catch{ctx.report('source-registration','Expected @source.path: followed by a quoted nonempty path.',ctx.range(start,start+text.length));}
+    const code=text.split('//',1)[0].trimEnd();
+    if(code.includes('>')||code.includes('=')){
+      node=attribution(text,start,ctx);
+    }else if(code.startsWith('#')||code.startsWith('@')){
+      const isTopic=code.startsWith('#'),match=(isTopic?topicLine:ontologyLine).exec(code);
+      if(!match)ctx.report('invalid-header',isTopic?'Expected #topic.':'Expected @ontology.',ctx.range(start,start+code.length));
+      else {const from=start+code.indexOf(match[1]);node={kind:isTopic?'TopicHeader':'OntologyBlock',name:match[1],nameRange:ctx.range(from,from+match[1].length)};}
     }else try{
       const r=reader(text,start,ctx,options);if(r&&r.tokens.length){
         let leading=false,leadingDot=false;if(r.current.value==='::'){r.take('::');leading=true;}else if(r.current.value==='.'){r.take('.');leadingDot=true;}
         const first=r.relation(),terms=[first],operators=[];let trailing=false;
-        if(!leading&&!leadingDot&&first.kind==='Reference'&&r.current?.value==='.'&&!r.next){r.take('.');node={kind:'Prefix',concept:first,name:first.name,nameRange:first.range,dotPosition:'trailing'};}
+        if(!leading&&!leadingDot&&first.kind==='Pair'&&r.current?.value==='@'){
+          r.take('@');const name=r.current;
+          if(name?.kind!=='name')r.fail('Expected an ontology name.');
+          r.take(name.value);if(!r.done)r.fail('Unexpected text after ontology membership.');
+          node={kind:'Membership',name:name.value,nameRange:name.range,pair:first};
+        }else if(!leading&&!leadingDot&&first.kind==='Reference'&&r.current?.value==='.'&&!r.next){r.take('.');node={kind:'Prefix',concept:first,name:first.name,nameRange:first.range,dotPosition:'trailing'};}
         else {
           while(!r.done){
             const op=r.current;if(!['::','!'].includes(op.value))r.fail('Expected :: or ! between relation expressions.');r.take(op.value);
-            if(r.current?.value==='.'&&!r.next){
-              const dot=r.take('.');if(op.range.end.offset!==dot.range.start.offset)r.fail('The identity marker '+op.value+'. cannot contain whitespace.');
-              if(leading||leadingDot||terms.length!==1)r.fail('Identity statements cannot be chained or continued.');
-              const operand=t=>t.kind==='Qualified'?t.reference:t.kind==='Reference'?{kind:'DefaultReference',word:t.name,nameRange:t.nameRange,range:t.range}:null;
-              if(first.kind==='Pair'){
-                const left=operand(first.sourceTerm),right=operand(first.targetTerm);if(!left||!right)r.fail('Identity operands must be words or contextual references.');
-                node={kind:op.value==='::'?'Identity':'Distinction',left,right};
-              }else if(op.value==='!'&&first.kind==='Qualified')node={kind:'Detachment',reference:first.reference};
-              else r.fail('Unary detachment requires a contextual reference.');
-              break;
-            }
             if(r.done){if(op.value==='!')r.fail('Negation does not open an indentation block.');trailing=true;break;}
             operators.push({value:op.value,range:op.range});terms.push(r.relation());
           }
@@ -100,7 +134,7 @@ export function parseContextDocument(source,options={}){
   for(const node of flat)node.indent=syntax==='core'?0:node.indent-baseIndent;
   const statements=[],stack=[{indent:-1,children:statements}];
   for(const node of flat){
-    const complete=n=>['Identity','Distinction','Detachment'].includes(n.kind)||(n.kind==='Expression'&&n.operators.length&&!n.leading&&!n.trailing);
+    const complete=n=>(n.kind==='Expression'&&n.operators.length&&!n.leading&&!n.trailing);
     // Whitespace around complete core statements does not create sugar blocks.
     if(complete(node)&&stack.slice(1).every(complete))node.indent=0;
     while(stack.length>1&&node.indent<=stack.at(-1).indent)stack.pop();
@@ -112,32 +146,32 @@ export function parseContextDocument(source,options={}){
   for(const node of flat)if(node.kind==='Expression'&&!node.leading&&!node.leadingDot&&!node.trailing&&node.terms.length===1&&node.terms[0].kind==='Reference'&&node.children.length&&node.children.every(c=>c.kind==='Expression'&&c.leadingDot)){
     node.kind='Prefix';node.concept=node.terms[0];node.name=node.concept.name;node.dotPosition='leading';
   }
-  const expansionDocument={...ctx,kind:'Document',statements};
-  const symbolic=expandStatements(expansionDocument,ctx.report);
-  const core=[];
-  for(const node of flat)if(['Identity','Distinction','Detachment'].includes(node.kind)&&node.indent===0&&!node.children.length)core.push(node);
-  for(const j of symbolic){
+  const topics=[],memberships=[],attributions=[];
+  for(const node of statements){
+    if(node.kind==='TopicHeader')topics.push(node);
+    if(node.kind==='Attribution')attributions.push(node);
+    if(node.kind==='Membership')memberships.push(node);
+    if(node.kind==='OntologyBlock'){
+      if(syntax==='core')ctx.report('non-core-syntax','Use relation@ontology in expanded syntax.',node.range);
+      if(!node.children.length)ctx.report('missing-block','An ontology header requires indented relations.',node.range);
+      for(const row of node.children){
+        if(row.kind!=='Expression'||row.leading||row.leadingDot||row.trailing||row.operators.length||row.children.length||row.terms[0].kind!=='Pair'){
+          ctx.report('ontology-row','An ontology row contains one relation.',row.range);continue;
+        }
+        memberships.push({kind:'Membership',name:node.name,nameRange:node.nameRange,pair:row.terms[0],range:row.range});
+      }
+    }
+  }
+  const expanded=[];
+  for(const j of expandStatements({statements},ctx.report)){
     if(j.concrete.kind!=='Pair'||j.abstract.kind!=='Pair'){
       ctx.report('expected-relation','A judgment requires two complete relation expressions.',j.range);continue;
     }
-    if([j.abstract.sourceTerm,j.abstract.targetTerm].some(t=>t.kind!=='Reference')){
-      ctx.report('reference-placement','Referenced endpoints are only defined on the concrete side of positive judgments.',j.abstract.range);continue;
-    }
-    const endpoints=[j.concrete.sourceTerm,j.concrete.targetTerm];
-    if(endpoints.some(t=>t.kind==='Qualified')&&(j.negated||syntax==='core')){
-      ctx.report('reference-placement','Referenced endpoints in judgments require positive-judgment shorthand.',j.concrete.range);continue;
-    }
-    const plain=endpoints.map(t=>t.kind==='Qualified'?{kind:'Reference',name:t.reference.word,nameRange:t.reference.nameRange,range:t.reference.nameRange,synthetic:true}:t);
-    const concrete=makePair(...plain);
-    for(const endpoint of endpoints)if(endpoint.kind==='Qualified'){
-      const target={kind:'ContextReference',word:endpoint.reference.word,nameRange:endpoint.reference.nameRange,context:j.abstract,range:endpoint.reference.range,synthetic:true};
-      core.push({kind:'Identity',left:endpoint.reference,right:target,range:j.range,synthetic:true});
-    }
-    core.push({...j,kind:'Judgment',concrete});
+    expanded.push({...j,kind:'Judgment'});
   }
-  if(syntax==='core')for(const node of flat)if(node.kind==='Prefix'||(node.kind==='Expression'&&(node.leading||node.leadingDot||node.trailing||node.operators.length!==1||node.terms.length!==2))){
+  if(syntax==='core')for(const node of flat)if(node.kind==='Prefix'||(node.kind==='Expression'&&(node.leading||node.leadingDot||node.trailing||node.operators.length!==1))){
     ctx.report('non-core-syntax','Chains, blocks and shorthand require sugar syntax.',node.range);
   }
-  core.sort((a,b)=>a.range.start.offset-b.range.start.offset);
-  return {kind:'Document',source,syntax,statements,core,expanded:core.filter(n=>n.kind==='Judgment'),identities:core.filter(n=>n.kind==='Identity'),distinctions:core.filter(n=>n.kind==='Distinction'),detachments:core.filter(n=>n.kind==='Detachment'),diagnostics:ctx.diagnostics};
+  const core=[...expanded,...topics,...memberships,...attributions].sort((a,b)=>a.range.start.offset-b.range.start.offset);
+  return {kind:'Document',source,syntax,statements,topics,memberships,attributions,core,expanded,diagnostics:ctx.diagnostics};
 }

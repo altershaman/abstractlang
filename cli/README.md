@@ -1,17 +1,13 @@
-# Abstract CLI 1.0.0
+# abstractlang CLI
 
-`@abstractlang/cli` supplies read-only tools using the same current core as the LSP.
+Run from the repository root with Node.js. Each input is independent. Commands leave files unchanged.
 
 ```sh
-abstract validate --json examples/vehicle.abstract
-abstract expand --json examples/vehicle.abstract
-abstract inspect --json examples/vehicle.abstract
+node cli/bin/abstractlang.js validate examples/vehicle.abstract
+node cli/bin/abstractlang.js expand examples/vehicle.abstract
+node cli/bin/abstractlang.js inspect --json examples/vehicle.abstract
 ```
 
-Use `--core` to accept only minimal core syntax. Default parsing accepts documented sugar and the optional direct-source convention. Use `-` for stdin, once, and `--` before paths beginning with a dash. Commands never write input documents.
+`validate` reports diagnostics and collisions. `expand` turns shorthand into core statements, retaining topic headers, explicit ontology memberships and inline values. `inspect` includes terms, relations, judgments, domains, topics, ontologies and assignments. Read effective attributes from each target's `attributes` and written values from `attributions`.
 
-Exit codes are 0 for valid syntax (including warnings and collision findings), 1 for syntax errors and 2 for command/file errors. JSON responses use schema `abstract.cli.v1`, with `ok`, per-file diagnostics and collision records. Expansion concerns the main document's authored declarations; external source text is never silently copied into it.
-
-The CLI handles judgments, identity assertions and the documented sugar. Attributes and the proposed Knowledge structures syntax are not implemented by this CLI.
-
-The CLI depends on `@abstractlang/core` and the standard `@abstractlang/service/files` resolver. It does not discover neighboring Markdown notes or derive Markdown attributes.
+Use `-` for stdin, `--core` to require expanded syntax and `--json` for a single structured response. Exit status 0 means syntactically valid, 1 means syntax errors and 2 means invocation or file errors. Inspect the warnings and collisions even on success.

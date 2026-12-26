@@ -1,7 +1,8 @@
 import {sourceContext,contextKey} from '@abstractlang/core';
 const word='[\\p{L}\\p{N}_-][\\p{L}\\p{N}\\p{M}_-]*';
 const text=pair=>pair.sourceTerm.name+'.'+pair.targetTerm.name;
-const wordEnding=new RegExp('('+word+')?$','u');
+const concept=word+'(?::'+word+')*';
+const wordEnding=new RegExp('('+concept+')?$','u');
 
 /** Completion proposals operate on existing vocabulary and never add identity assertions. */
 export function completeAt(graph,uri,position){
@@ -9,7 +10,7 @@ export function completeAt(graph,uri,position){
   const source=document.source,ctx=sourceContext(source),lines=source.split('\n');
   let offset;if(typeof position==='number')offset=position;else if(position.offset!==undefined)offset=position.offset;else offset=lines.slice(0,position.line).reduce((n,l)=>n+l.length+1,0)+position.character;
   const lineStart=source.lastIndexOf('\n',offset-1)+1,prefix=source.slice(lineStart,offset);
-  if(/^\s*@/.test(prefix)||prefix.includes('//')||prefix.includes('"')||prefix.includes("'"))return [];
+  if(/^\s*[`(]/.test(prefix)||prefix.includes('=')||prefix.includes('//')||prefix.includes('"')||prefix.includes("'"))return [];
   const origins=new Map(),pairs=new Map();
   function origin(name,location){if(!origins.has(name))origins.set(name,[]);origins.get(name).push(location);}
   for(const term of graph.terms)for(const location of term.definitions)origin(term.word,location);
@@ -24,15 +25,15 @@ export function completeAt(graph,uri,position){
     const first=unique[0],where=first?' · '+first.uri+':'+(first.range.start.line+1):'';
     candidates.push({label,insertText,range:ctx.range(start,offset),kind,sortText:String(rank).padStart(3,'0')+':'+label,filterText:insertText,detail:detail+where,locations:unique});
   }
-  const reference=new RegExp('\\(('+word+'):([\\p{L}\\p{N}\\p{M}_.-]*)$','u').exec(prefix);
-  if(reference){
-    const start=lineStart+prefix.lastIndexOf(':')+1;
-    for(const term of graph.terms)if(term.word===reference[1]&&!['GLOBAL','DEFAULT'].includes(term.contextId)){
-      const context=term.reference.slice(term.reference.indexOf(':')+1);
-      offer(term.reference,context,start,'context',0,'Context for '+term.word,term.definitions);
-    }
+  const attr=/>\s*([\p{L}\p{N}\p{M}_-]*)$/u.exec(prefix);
+  const selector=/(?:^|[^:])([@#:])([\p{L}\p{N}\p{M}_.:-]*)$/u.exec(prefix);
+  if(attr){
+    for(const {key,keyRange} of document.attributions)offer(key,key,offset-attr[1].length,'attribute',0,'Attribute',[{uri,range:keyRange}]);
+  }else if(selector&&!selector[2].startsWith(':')&&!selector[2].includes('::')&&!selector[2].includes('.')){
+    const [items,kind]=selector[1]==='@'?[graph.ontologies,'ontology']:selector[1]==='#'?[graph.topics,'topic']:[graph.domains,'domain'];
+    for(const item of items)offer(item.name,item.name,offset-selector[2].length,kind,0,kind,item.definitions);
   }else {
-    const dot=new RegExp('('+word+')\\.([\\p{L}\\p{N}\\p{M}_-]*)$','u').exec(prefix);
+    const dot=new RegExp('('+concept+')\\.([\\p{L}\\p{N}\\p{M}_-]*)$','u').exec(prefix);
     if(dot){
       const start=lineStart+prefix.lastIndexOf('.')+1,first=dot[1],observed=new Set();
       for(const pair of pairs.values()){
@@ -42,7 +43,7 @@ export function completeAt(graph,uri,position){
       for(const [name,locations] of origins)offer(name,name,start,'term',observed.has(name)?0:2,(observed.has(name)?'Observed with ':'Existing term; new pairing with ')+first,locations);
     }else if(/(?:::|!)\s*[\p{L}\p{N}\p{M}_.-]*$/u.test(prefix)&&!/(?:\:\:|!)\.$/.test(prefix)){
       const operator=/(::|!)\s*([\p{L}\p{N}\p{M}_.-]*)$/u.exec(prefix),start=lineStart+operator.index+operator[0].length-operator[2].length;
-      const left=new RegExp('('+word+')\\.('+word+')\\s*$','u').exec(prefix.slice(0,operator.index));
+      const left=new RegExp('('+concept+')\\.('+concept+')\\s*$','u').exec(prefix.slice(0,operator.index));
       const knownParents=new Set(left?graph.judgments.filter(j=>j.concreteId===contextKey({sourceTerm:{name:left[1]},targetTerm:{name:left[2]}})).map(j=>text(j.abstract)):[]);
       for(const pair of pairs.values())offer(pair.name,pair.name,start,'relation',knownParents.has(pair.name)?0:pair.abstract?1:2,(knownParents.has(pair.name)?'Recorded abstraction':pair.abstract?'Existing abstraction relation':'Existing relation expression'),pair.locations);
     }else {

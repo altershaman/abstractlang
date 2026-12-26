@@ -1,8 +1,8 @@
 use zed_extension_api::{self as zed, settings::LspSettings, LanguageServerId, Result};
 
-struct AbstractExtension;
+struct AbstractlangExtension;
 
-impl zed::Extension for AbstractExtension {
+impl zed::Extension for AbstractlangExtension {
     fn new() -> Self {
         Self
     }
@@ -24,11 +24,11 @@ impl zed::Extension for AbstractExtension {
         }
 
         let command = worktree.which("node").or_else(|| zed::node_binary_path().ok())
-            .ok_or_else(|| "Node.js 20+ is required by the Abstract language server.".to_string())?;
+            .ok_or_else(|| "Node.js 20+ is required by the abstract language server.".to_string())?;
         let directory = std::env::current_dir().map_err(|error| error.to_string())?;
-        let server = directory.join("abstract-lsp-1.0.0.cjs");
-        std::fs::write(&server, include_bytes!("../server/abstract-lsp.cjs"))
-            .map_err(|error| format!("Cannot prepare bundled Abstract server: {error}"))?;
+        let server = directory.join("abstractlang-lsp-1.0.0.cjs");
+        std::fs::write(&server, include_bytes!("../server/abstractlang-lsp.cjs"))
+            .map_err(|error| format!("Cannot prepare bundled abstract language server: {error}"))?;
         Ok(zed::Command {
             command,
             args: vec![server.to_string_lossy().into_owned(), "--stdio".into()],
@@ -53,4 +53,4 @@ impl zed::Extension for AbstractExtension {
     }
 }
 
-zed::register_extension!(AbstractExtension);
+zed::register_extension!(AbstractlangExtension);

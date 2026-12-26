@@ -1,10 +1,10 @@
 {
   "name": "@abstractlang/cli",
   "version": "1.0.0",
-  "description": "Read-only Abstract language tools for agents and terminals",
+  "description": "Read-only abstract language tools for agents and terminals",
   "type": "module",
   "bin": {
-    "abstract": "./bin/abstract.js"
+    "abstractlang": "./bin/abstractlang.js"
   },
   "main": "./src/cli.js",
   "exports": {
@@ -24,8 +24,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@abstractlang/core": "1.0.0",
-    "@abstractlang/service": "1.0.0"
+    "@abstractlang/core": "1.0.0"
   },
   "types": "./src/cli.d.ts",
   "repository": {

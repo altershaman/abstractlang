@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {existsSync} from 'node:fs';
-const binary=fileURLToPath(new URL('../vscode/dist/server.cjs',import.meta.url));
+const binary=process.env.ABSTRACTLANG_SERVER||fileURLToPath(new URL('../vscode/dist/server.cjs',import.meta.url));
 
 async function client(t,{documentChanges=true,standard=true,markdown=false,showDocument=false}={}){
   const child=spawn(process.execPath,[binary,'--stdio'],{stdio:['pipe','pipe','pipe']});
@@ -56,19 +56,44 @@ async function client(t,{documentChanges=true,standard=true,markdown=false,showD
   });
   const initialized=await request('initialize',{processId:null,capabilities:{workspace:{workspaceEdit:{documentChanges}},...(markdown?{textDocument:{hover:{contentFormat:['markdown','plaintext']}}}:{}),...(showDocument?{window:{showDocument:{support:true}}}:{})},rootUri:null});
   notify('initialized',{});
-  const open=(uri,text,version=1)=>notify('textDocument/didOpen',{textDocument:{uri,languageId:uri.endsWith('.md')?'markdown':'abstract',version,text}});
+  const open=(uri,text,version=1)=>notify('textDocument/didOpen',{textDocument:{uri,languageId:uri.endsWith('.md')?'markdown':'abstractlang',version,text}});
   const change=(uri,contentChanges,version)=>notify('textDocument/didChange',{textDocument:{uri,version},contentChanges});
   return {request,notify,diagnostics,open,change,initialized,notifications,serverRequests};
 }
 function at(uri,line,character){return {textDocument:{uri},position:{line,character}};}
-test('bundled server runs standard diagnostics, hover and identity hints without Markdown integration',{skip:!existsSync(binary)},async t=>{
- const c=await client(t),uri='untitled:standard-bundle';
- c.open(uri,'a.b::c.d\nx.y::g.h\n(a:c.d)!.\n(a:c.d).(x:g.h)::.');
+test('bundled server highlights standalone abstractlang Markdown fences',{skip:!existsSync(binary)},async t=>{
+ const c=await client(t),uri='untitled:standalone.md';c.open(uri,'```abstractlang\nengine.car::part.whole\n```');
+ const tokens=await c.request('textDocument/semanticTokens/full',{textDocument:{uri}});assert(tokens.data.length>0);
+ assert.equal(await c.request('abstractlang/graph',{uri}),null);
+});
+
+
+test('bundled server includes cycle diagnostics on all participating statements',{skip:!existsSync(binary)},async t=>{
+ const c=await client(t),uri='untitled:bundled-cycle';c.open(uri,'a.b::c.d\nc.d::a.b');
+ const warnings=(await c.diagnostics(uri,1)).filter(d=>d.code==='cycle');assert.equal(warnings.length,2);assert(warnings.every(d=>d.severity===2));
+});
+
+
+test('bundled server rejects bare identity without breaking repeated-abstraction shorthand',{skip:!existsSync(binary)},async t=>{
+ const c=await client(t),uri='untitled:contextual-identity-bundle';c.open(uri,'bob.rob::.');
+ assert((await c.diagnostics(uri,1)).some(d=>d.severity===1));
+ c.change(uri,[{text:'bob.rob::.brother'}],2);assert.deepEqual(await c.diagnostics(uri,2),[]);
+});
+
+test('single-file server offers hover, highlights, completion, diagnostics and inspection for the new language',async t=>{
+ const c=await client(t),uri='untitled:single-file';
+ const source='#cars\nengine:dev.car::part.whole\npart.whole@structure\nengine>title = "Engine"\npart.whole>title = "Composition"\n:dev>title = "Development"\n@structure>title = "Structure"';
+ c.open(uri,source);
  assert.deepEqual(await c.diagnostics(uri,1),[]);
- assert.match((await c.request('textDocument/hover',at(uri,0,0))).contents.value,/a:c.d/);
- const hints=await c.request('textDocument/inlayHint',{textDocument:{uri},range:{start:{line:0,character:0},end:{line:4,character:0}}});
- assert(hints.some(h=>h.label.some(p=>p.value==='(detached)')));
- const graph=await c.request('abstract/graph',{uri});assert.deepEqual(graph.attributions,[]);
- c.change(uri,[{text:'a.b::c.d\na.b!c.d'}],2);
- assert((await c.diagnostics(uri,2)).some(d=>d.code==='contradiction'));
+ assert.equal(c.initialized.capabilities.codeLensProvider,undefined);
+ for(const [line,col,value] of [[1,0,'Engine'],[1,8,'Development'],[1,20,'Composition'],[2,12,'Structure']]){
+   const hover=await c.request('textDocument/hover',at(uri,line,col));assert(hover.contents.value.includes(value),JSON.stringify(hover));
+ }
+ assert.equal((await c.request('textDocument/documentHighlight',at(uri,1,20))).length,3);
+ const graph=await c.request('abstractlang/graph',{uri});assert.equal(graph.attributions.length,4);assert.equal(graph.topics[0].name,'cars');
+ assert.equal((await c.request('abstractlang/preview',{uri})).attributions.length,4);
+ c.change(uri,[{text:source+'\ncar:d'}],2);
+ const proposals=await c.request('textDocument/completion',at(uri,7,5));assert(proposals.some(p=>p.label==='dev'));
+ c.change(uri,[{text:'a.b::c.d\na.b!c.d'}],3);
+ assert.equal((await c.diagnostics(uri,3)).filter(d=>d.code==='contradiction').length,2);
 });

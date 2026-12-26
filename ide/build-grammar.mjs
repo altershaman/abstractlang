@@ -1,0 +1,13 @@
+import {existsSync,mkdirSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {join} from 'node:path';
+import {homedir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('./',import.meta.url));
+const sdk=process.env.WASI_SDK_PATH||join(homedir(),'.local/share/zed/extensions/build/wasi-sdk'),clang=join(sdk,'bin/clang');
+if(!existsSync(clang))throw new Error('Set WASI_SDK_PATH to a WASI SDK installation. Zed can also compile the shipped grammar sources during dev installation.');
+mkdirSync(join(root,'.cache'),{recursive:true});
+const src=join(root,'grammars/abstractlang/src'),output=join(root,'.cache/abstractlang.wasm');
+const result=spawnSync(clang,['-fPIC','-shared','-Os','-nostdlib','-Wl,--no-entry','-Wl,--allow-undefined','-Wl,--export=tree_sitter_abstractlang','-Wl,--max-memory=4294967296','-o',output,'-I',src,join(src,'parser.c')],{stdio:'inherit'});
+if(result.status!==0)process.exit(result.status||1);
+console.log('Built '+output);

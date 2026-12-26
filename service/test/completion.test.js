@@ -20,23 +20,9 @@ test('abstraction completion inserts complete relations and preserves the concre
  assert(complete('engine.car!').items.some(i=>i.label==='part.whole'));
 });
 
-test('context completion selects only available contexts and does not insert an identity assertion',()=>{
- const {source,items,service}=complete('(engine:pa');assert.equal(items.length,1);assert.equal(items[0].label,'engine:part.whole');
- assert.equal(apply(source,items[0]),base+'(engine:part.whole');
- assert.equal(service.graphs.get(uri).identities.length,0);
- assert.equal(complete('(missing:').items.length,0);
-});
-
 test('word and relation proposals include provenance; comments, source paths and identity markers stay untouched',()=>{
  const {source,items}=complete('eng');assert(items.some(i=>i.label==='engine'));assert(items.some(i=>i.label==='engine.car'));
  assert(items.every(i=>i.locations.length&&i.detail.includes('memory:/main.abstract')));
  assert(items.every(i=>apply(source,i).startsWith(base)));
- for(const tail of ['// engine.','@external.path:\'parts.abstract\'','engine.motor::.','(engine:part.whole)!.'])assert.deepEqual(complete(tail).items,[]);
-});
-
-test('included vocabulary participates and Unicode edits use UTF-16 ranges',()=>{
- const foreign='memory:/parts.abstract',source="@parts.path:'parts.abstract'\n𐐀.";
- const service=createLanguageService(new Map([[uri,source],[foreign,'𐐀.β::c.d']]));
- const items=service.completions(uri,source.length);assert.equal(items[0].label,'β');assert.equal(items[0].range.start.character,3);
- assert(items[0].locations.some(l=>l.uri===foreign));
+ for(const tail of ['// engine.','{acquire:{external:\'parts.abstract\'}}','engine.motor::.','(engine:part.whole)!.'])assert.deepEqual(complete(tail).items,[]);
 });

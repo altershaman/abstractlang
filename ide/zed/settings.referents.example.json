@@ -1,0 +1,22 @@
+{
+  "languages": {
+    "Markdown": {
+      "language_servers": [
+        "abstractlang",
+        "..."
+      ],
+      "semantic_tokens": "combined"
+    }
+  },
+  "lsp": {
+    "abstractlang": {
+      "binary": {
+        "path": "/absolute/path/to/node",
+        "arguments": [
+          "/absolute/path/to/abstractlang_referents/workspace/bin/abstractlang-referents-lsp.js",
+          "--stdio"
+        ]
+      }
+    }
+  }
+}

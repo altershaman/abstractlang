@@ -21,14 +21,12 @@ test('relation neighborhoods keep direct children, multiple parents, finite ance
 
 test('term hierarchy follows endpoint correspondence rather than the other endpoint',()=>{
  const summary=setup(branch).hierarchy(uri,{line:0,character:0});
- assert.equal(summary.kind,'term');assert(summary.parents.every(i=>i.label.startsWith('c:')));
- assert(summary.children.some(i=>i.label.startsWith('u:')));assert(!summary.children.some(i=>i.label.startsWith('v:')));
- assert(summary.siblings[0].items.some(i=>i.label==='x:c.d'));assert(!summary.siblings[0].items.some(i=>i.label==='y:c.d'));
- const identity=setup(branch+'\n(a:c.d).(x:c.d)::.').hierarchy(uri,0);
- assert(identity.selected[0].labels.includes('x:c.d'));assert(!identity.siblings.some(g=>g.items.some(i=>i.label==='x:c.d')));
+ assert.equal(summary.kind,'term');assert(summary.parents.every(i=>i.label.startsWith('c')));
+ assert(summary.children.some(i=>i.label.startsWith('u')));assert(!summary.children.some(i=>i.label.startsWith('v')));
+ assert(summary.siblings[0].items.some(i=>i.label==='x'));assert(!summary.siblings[0].items.some(i=>i.label==='y'));
  const opposite=setup('a.b::c.d\nx.y::d.c').hierarchy(uri,0);
- assert(opposite.siblings.some(g=>g.items.some(i=>i.label==='y:c.d')));
- assert(!opposite.siblings.some(g=>g.items.some(i=>i.label==='x:c.d')));
+ assert(opposite.siblings.some(g=>g.items.some(i=>i.label==='y')));
+ assert(!opposite.siblings.some(g=>g.items.some(i=>i.label==='x')));
 });
 
 test('cycles terminate, comments have no hierarchy and negated claims are not traversed',()=>{
@@ -37,15 +35,6 @@ test('cycles terminate, comments have no hierarchy and negated claims are not tr
  assert(!summary.ancestors.some(i=>i.label==='a.b'||i.label==='e.f'));
  assert.equal(service.hierarchy(uri,{line:3,character:4}),null);
  assert.equal(service.hierarchy(uri,{line:0,character:3}),null);
-});
-
-test('included sources supply hierarchy and links without recursive discovery',()=>{
- const foreign='file:///tmp/parts.abstract',source="@parts.path:'parts.abstract'\na.b::c.d";
- const service=createLanguageService(new Map([[uri,source],[foreign,'c.d::e.f\nx.y::c.d']]));
- const summary=service.hierarchy(uri,{line:1,character:1});
- assert(summary.ancestors.some(i=>i.label==='e.f'));assert(summary.siblings[0].items.some(i=>i.label==='x.y'));
- const rendered=formatHierarchy(summary,{markdown:true});assert.match(rendered,/file:\/\/\/tmp\/parts.abstract#L/);
- assert.match(rendered,/Ancestors \(indirect\)/);
 });
 
 test('hover source links preserve locations, escape supplied text and bound display without losing query results',()=>{
@@ -57,14 +46,4 @@ test('hover source links preserve locations, escape supplied text and bound disp
  assert.match(rendered,/\\\[unsafe\\\]/);assert(!rendered.startsWith('[unsafe]'));
  assert(formatHierarchy(summary,{limit:0}).includes('more'));assert.equal(summary.parents.length,1);
  const plain=formatHierarchy(summary);assert(!plain.includes(']('));assert(plain.includes(uri));
-});
-
-
-test('relation queries keep detached contextual readings separate and merge explicit endpoint aliases',()=>{
- const source='a.b::c.d\na.b::e.f\n(a:c.d)!.';
- const service=setup(source);
- assert.deepEqual(labels(service.hierarchy(uri,1).parents),['c.d']);
- assert.deepEqual(labels(service.hierarchy(uri,{line:1,character:1}).parents),['e.f']);
- const same=setup('a.b::c.d\nx.y::e.f\na.x::.\nb.y::.').hierarchy(uri,1);
- assert.deepEqual(labels(same.parents),['c.d','e.f']);assert(same.selected[0].labels.includes('x.y'));
 });

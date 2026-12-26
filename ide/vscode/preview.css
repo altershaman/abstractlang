@@ -1,0 +1,14 @@
+.abstractlang-code .abstractlang-term { color: var(--vscode-symbolIcon-variableForeground, var(--vscode-editor-foreground)); }
+.abstractlang-code .abstractlang-abstraction { color: var(--vscode-symbolIcon-classForeground, var(--vscode-textLink-foreground)); }
+.abstractlang-code .abstractlang-rootAbstraction { font-weight: bold; }
+.abstractlang-code .abstractlang-dot,
+.abstractlang-code .abstractlang-doubleColon,
+.abstractlang-code .abstractlang-colon { color: var(--vscode-symbolIcon-operatorForeground, var(--vscode-textLink-foreground)); }
+.abstractlang-code .abstractlang-bang { color: #D8B48A; font-weight: normal; }
+.abstractlang-code .abstractlang-comment { color: var(--vscode-descriptionForeground); font-style: italic; }
+
+.abstractlang-code .abstractlang-namespace { color: var(--vscode-symbolIcon-namespaceForeground, var(--vscode-textLink-foreground)); }
+.abstractlang-code .abstractlang-namespace { color: var(--vscode-symbolIcon-namespaceForeground,#ba98dd); }
+.abstractlang-code .abstractlang-property { color: var(--vscode-symbolIcon-propertyForeground,#74b7de); }
+.abstractlang-code .abstractlang-string { color: var(--vscode-debugTokenExpression-string,#ce9178); }
+.abstractlang-code .abstractlang-number, .abstractlang-code .abstractlang-keyword { color: var(--vscode-debugTokenExpression-number,#b5cea8); }

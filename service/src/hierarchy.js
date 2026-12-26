@@ -20,7 +20,7 @@ function indexes(graph){
   }
   for(const j of graph.judgments){
     const location={uri:j.uri,range:j.range};
-    const concreteTerms=[j.concrete.sourceTerm,j.concrete.targetTerm].map(atom=>graph.terms.find(t=>t.word===atom.name&&t.contextId===j.abstractId));
+    const concreteTerms=[j.concrete.sourceTerm,j.concrete.targetTerm].map(atom=>byId.get(atom.name));
     const abstractIds=[j.abstract.sourceTerm,j.abstract.targetTerm].map(atom=>byRange.get(locationKey({uri:j.uri,range:atom.nameRange||atom.range}))||new Set());
     const concreteKeys=concreteTerms.every(Boolean)?[JSON.stringify(concreteTerms.map(t=>t.conceptId).sort())]:[];
     const abstractKeys=[];for(const a of abstractIds[0])for(const b of abstractIds[1])abstractKeys.push(JSON.stringify([a,b].sort()));
@@ -28,12 +28,11 @@ function indexes(graph){
     for(const id of abstractKeys)addNode(relations,id,label(j.abstract),{uri:j.uri,range:j.abstract.range});
     for(const from of concreteKeys)for(const to of new Set(abstractKeys))relationEdges.push({from,to,negated:j.negated,location});
     for(const [concrete,abstract] of [[j.concrete.sourceTerm,j.abstract.sourceTerm],[j.concrete.targetTerm,j.abstract.targetTerm]]){
-      const contextual=graph.terms.find(t=>t.word===concrete.name&&t.contextId===j.abstractId);
-      if(!contextual)continue;
-      // The concrete endpoint can be written through a qualified reference.
-      addNode(terms,contextual.conceptId,contextual.reference,{uri:j.uri,range:concrete.nameRange||concrete.range});
+      const term=byId.get(concrete.name);
+      if(!term)continue;
+      addNode(terms,term.conceptId,term.reference,{uri:j.uri,range:concrete.nameRange||concrete.range});
       for(const target of byRange.get(locationKey({uri:j.uri,range:abstract.nameRange||abstract.range}))||[])
-        termEdges.push({from:contextual.conceptId,to:target,negated:j.negated,location});
+        termEdges.push({from:term.conceptId,to:target,negated:j.negated,location});
     }
   }
   for(const map of [relations,terms])for(const node of map.values()){node.locations=uniqueLocations(node.locations);node.labels.sort();}

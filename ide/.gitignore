@@ -4,3 +4,6 @@ zed/server/
 zed/extension.wasm
 zed/target/
 dist/
+
+.cache/
+zed/grammars/

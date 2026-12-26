@@ -1,0 +1,15 @@
+{
+  "name": "abstractlang",
+  "scopeName": "source.abstractlang",
+  "patterns": [
+    {"name":"comment.line.double-slash.abstractlang","match":"//.*$"},
+    {"name":"string.quoted.single.abstractlang","match":"'([^'\\\\]|\\\\.)*'"},
+    {"name":"string.quoted.double.abstractlang","match":"\"([^\"\\\\]|\\\\.)*\""},
+    {"name":"entity.name.namespace.abstractlang","match":"(?:[#@]|(?<!:):(?!:))[\\p{L}\\p{N}\\p{M}_-]+"},
+    {"name":"variable.other.property.abstractlang","match":"(?<=>)\\s*[\\p{L}\\p{N}\\p{M}_-]+"},
+    {"name":"constant.language.abstractlang","match":"(?<==)\\s*(true|false)\\b"},
+    {"name":"constant.numeric.abstractlang","match":"(?<==)\\s*-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?"},
+    {"name":"keyword.operator.abstractlang","match":"::|[!:.>=@#]"},
+    {"name":"variable.other.abstractlang","match":"[\\p{L}\\p{N}_-][\\p{L}\\p{N}\\p{M}_-]*"}
+  ]
+}

@@ -1,8 +1,11 @@
 # Knowledge structures
 
-Knowledge structures is a proposed Abstract language extension for organizing understanding. It builds on [core judgments and contextual identity](../../core/docs/core.md), without changing the existing distinction between identity and detachment.
+The [single-file language](../../docs/core.md) offers three independent ways to examine a taxonomy.
 
-- [Ontologies](ontology.md): selection of abstractions and downward concretization paths; `*` membership syntax.
-- [Domains](domains.md): selection of judgments through contextual concretizations and upward abstraction paths; document-level `#` headers and explicit nested names.
+| Question | Selection | JavaScript API |
+|---|---|---|
+| Which judgments mention concepts in a given domain? | [Domain](domains.md) | `selectDomain(graph, 'manufacturing')` |
+| Which judgments did the author group together? | [Topic](topics.md) | `selectTopic(graph, 'production')` |
+| Which relationships realize a given abstraction? | [Ontology](ontology.md) | `selectOntology(graph, 'structure')` |
 
-These documents capture the current discussion. Unresolved rules remain explicit. There is no extension implementation yet, and the core parser is not changed to accept its proposed syntax. Attributes and visualization settings are outside this extension.
+Pass an array for a union of selections. Each function returns judgments in document order. See the [vehicle example](../../examples/vehicle.abstract).

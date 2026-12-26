@@ -1,7 +1,7 @@
 {
   "name": "@abstractlang/lsp",
   "version": "1.0.0",
-  "description": "Editor-independent Abstract language server",
+  "description": "Editor-independent abstract language server",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
@@ -9,10 +9,10 @@
       "types": "./src/index.d.ts",
       "import": "./src/index.js"
     },
-    "./server": "./bin/abstract-lsp.js"
+    "./server": "./bin/abstractlang-lsp.js"
   },
   "bin": {
-    "abstract-lsp": "./bin/abstract-lsp.js"
+    "abstractlang-lsp": "./bin/abstractlang-lsp.js"
   },
   "files": [
     "src",

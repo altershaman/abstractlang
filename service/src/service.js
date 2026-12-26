@@ -1,58 +1,62 @@
-import {sameAsLenses as synonymLenses,sameAsHints as synonymHints} from './same_as.js';
-import {detachmentAssertions} from './authoring.js';
-import {hierarchyAt} from './hierarchy.js';
+import {hierarchyAt,contains} from './hierarchy.js';
 import {completeAt} from './completion.js';
 import {interpret} from '@abstractlang/core';
-import {identityTerms,termOccurrences,relationOccurrences,rootInterpretations,interpretationFor} from './navigation.js';
+import {identityTerms,relationOccurrences,rootInterpretations,interpretationFor} from './navigation.js';
 
-/** Analyze supplied Abstract snapshots. All external access is provided by the caller. */
-export function createLanguageService(snapshots=new Map(),{languageIds=new Map(),resolveFile}={}){
+/** Analyze supplied abstract language snapshots. All external access is provided by the caller. */
+export function createLanguageService(snapshots=new Map(),{languageIds=new Map()}={}){
   const graphs=new Map();
-  const resolver=(uri,options={})=>snapshots.has(uri)?(options.read?{source:snapshots.get(uri)}:{}):resolveFile?.(uri,options);
   for(const [uri,source] of snapshots){
-    if(languageIds.has(uri)?languageIds.get(uri)!=='abstract':! /\.abstract(?:[?#].*)?$/i.test(uri))continue;
-    const graph=interpret(source,{uri,resolveFile:resolver,sourceRegistrations:true});graphs.set(uri,graph);
+    if(languageIds.has(uri)?languageIds.get(uri)!=='abstractlang':! /\.abstract(?:[?#].*)?$/i.test(uri))continue;
+    const graph=interpret(source,{uri});graphs.set(uri,graph);
   }
   return createInterpretationService(graphs);
 }
 
 /** Host adapters can supply native core interpretations while owning their own metadata. */
 export function createInterpretationService(graphs=new Map()){
-  const diagnostics=new Map(),directories=new Set();
+  const diagnostics=new Map();
   for(const graph of rootInterpretations(graphs)){
     for(const document of graph.documents)if(!diagnostics.has(document.uri))diagnostics.set(document.uri,[]);
     const findings=[...graph.diagnostics];
     for(const collision of graph.collisions){
-      if(!['contradiction','entanglement'].includes(collision.kind))continue;
+      if(!['contradiction','entanglement','cycle'].includes(collision.kind))continue;
       const message=collision.kind==='contradiction'
         ?'Contradiction: this judgment participates in both an assertion and its negation, directly or through abstraction paths.'
+        :collision.kind==='cycle'?'Cycle: following positive abstraction judgments returns to the same relation. Every judgment in this cycle is marked.'
         :'Entanglement: abstraction paths give incompatible endpoint correspondences.';
       const witnesses=collision.judgments.filter((j,i,a)=>a.findIndex(x=>x.uri===j.uri&&x.range.start.offset===j.range.start.offset&&x.range.end.offset===j.range.end.offset)===i);
-      for(const judgment of witnesses)findings.push({code:collision.kind,severity:'warning',message,uri:judgment.uri,range:judgment.range,
-        relatedInformation:witnesses.filter(j=>j!==judgment).map(j=>({location:{uri:j.uri,range:j.range},message:'Related judgment in this '+collision.kind+'.'}))});
+      const markers=[];
+      for(const judgment of witnesses){
+        const ranges=[judgment.range];
+        if(collision.kind==='cycle'){
+          const extra=[judgment.concrete.range,judgment.abstract.range,...[judgment.concrete.sourceTerm,judgment.concrete.targetTerm,judgment.abstract.sourceTerm,judgment.abstract.targetTerm].map(t=>t.nameRange||t.range)];
+          for(const range of extra)if(range&&!ranges.some(r=>r.start.offset<=range.start.offset&&range.end.offset<=r.end.offset))ranges.push(range);
+        }
+        for(const range of ranges)if(!markers.some(m=>m.uri===judgment.uri&&m.range.start.offset===range.start.offset&&m.range.end.offset===range.end.offset))markers.push({uri:judgment.uri,range});
+      }
+      for(const marker of markers)findings.push({code:collision.kind,severity:'warning',message,...marker,
+        relatedInformation:markers.filter(m=>m!==marker).map(location=>({location,message:'Related judgment in this '+collision.kind+'.'}))});
     }
     for(const d of findings){const list=diagnostics.get(d.uri)||[];if(!list.some(x=>x.code===d.code&&x.message===d.message&&x.range.start.offset===d.range.start.offset&&x.range.end.offset===d.range.end.offset))list.push(d);diagnostics.set(d.uri,list);}
-    for(const document of graph.documents){try{const url=new URL('.',document.uri);if(url.protocol==='file:')directories.add(url.href);}catch{}}
   }
   function graphFor(uri){return interpretationFor(graphs,uri);}
-  function selectionAt(uri,position,exact=false){
+  function selectionAt(uri,position){
     const graph=graphFor(uri);if(!graph)return null;
-    const offset=position.offset??position;
-    const contains=r=>r&&(typeof offset==='number'?r.start.offset<=offset&&offset<r.end.offset:(r.start.line<position.line||(r.start.line===position.line&&r.start.character<=position.character))&&(r.end.line>position.line||(r.end.line===position.line&&r.end.character>position.character)));
-    const occurrences=termOccurrences(graph),precise=occurrences.filter(o=>o.uri===uri&&contains(o.range));
-    const matches=precise.length||exact?precise:occurrences.filter(o=>o.uri===uri&&o.explicit&&contains(o.referenceRange));
-    if(!matches.length)return null;const first=matches[0];
-    return {...first,range:contains(first.range)?first.range:first.referenceRange,termIds:[...new Set(matches.map(o=>o.termId))],graph};
+    const index=navigation(graph);
+    const group=index.find(item=>contains(item.range,position));
+    if(group)return {...group,graph,termIds:[]};
+    const occurrence=graph.occurrences.find(o=>o.uri===uri&&contains(o.range,position));
+    return occurrence?{...occurrence,graph,termIds:[occurrence.termId]}:null;
   }
   function locations(item,{definitions=false,includeDeclaration=true}={}){
-    const results=[];
-    for(const term of identityTerms(item)){
-      const sourceUri=item.sourceAlias?item.graph.registrations.find(r=>r.alias===item.sourceAlias)?.uri:null;
-      const declarations=term.definitions.filter(o=>!sourceUri||o.uri===sourceUri);
-      if(definitions){if(declarations.length)results.push(declarations[0]);}
-      else for(const o of termOccurrences(item.graph).filter(o=>o.termId===term.id))if((includeDeclaration||o.explicit||!declarations.some(d=>d.uri===o.uri&&d.range.start.offset===o.range.start.offset)))results.push(o);
+    if(item.group){
+      const targets=navigation(item.graph).filter(o=>o.group===item.group);
+      return targets.filter(o=>definitions?!o.explicit:includeDeclaration||o.explicit).map(o=>({uri:item.uri,range:o.range}));
     }
-    return results.filter((r,i,a)=>a.findIndex(x=>x.uri===r.uri&&x.range.start.offset===r.range.start.offset&&x.range.end.offset===r.range.end.offset)===i).map(({uri,range})=>({uri,range}));
+    const term=identityTerms(item)[0];
+    if(!term)return [];
+    return (definitions?term.definitions.slice(0,1):term.occurrences.filter(o=>includeDeclaration||o.explicit||o!==term.occurrences[0])).map(({uri,range})=>({uri,range}));
   }
   const at=(uri,position)=>selectionAt(uri,position);
   function highlights(uri,position){
@@ -64,17 +68,54 @@ export function createInterpretationService(graphs=new Map()){
       const ranges=relations.filter(r=>r.uri===uri&&r.keys.some(k=>keys.has(k))).flatMap(r=>r.ranges);
       return [...new Map(ranges.map(r=>[[r.start.offset,r.end.offset].join(':'),r])).values()].sort((a,b)=>a.start.offset-b.start.offset||a.end.offset-b.end.offset);
     }
-    const item=selectionAt(uri,position,true);if(!item)return [];
+    const item=selectionAt(uri,position);if(!item)return [];
     return locations(item).filter(l=>l.uri===uri).map(l=>l.range).sort((a,b)=>a.start.offset-b.start.offset);
   }
   function hierarchy(uri,position){const graph=graphFor(uri);return graph?hierarchyAt(graph,uri,position):null;}
   function completions(uri,position){const graph=graphFor(uri);return graph?completeAt(graph,uri,position):[];}
-  function detachmentActions(uri,position){const graph=graphFor(uri);return graph?detachmentAssertions(graph,uri,position):[];}
-  function sameAsLenses(uri){const graph=graphFor(uri);return graph?synonymLenses(graph,uri):[];}
-  function sameAsHints(uri,viewport){const graph=graphFor(uri);return graph?synonymHints(graph,uri,viewport):[];}
   function hover(item){
-    const terms=item.termIds.map(id=>item.graph.terms.find(t=>t.id===id)).filter(Boolean);
-    return [...new Set(terms.map(t=>t.reference))].join('\n');
+    const target=item.group??identityTerms(item)[0];
+    return target?describe(target,item.label??target.word):'';
   }
-  return {graphs,diagnostics,directories,graphFor,at,locations,highlights,hierarchy,completions,detachmentActions,sameAsLenses,sameAsHints,hover};
+  function relationHover(summary,uri){
+    const graph=graphFor(uri),id=summary.selected[0]?.id;
+    const relation=graph?.relations.find(r=>r.id===id);
+    return relation?describe(relation,relation.label):'';
+  }
+  return {graphs,diagnostics,graphFor,at,locations,highlights,hierarchy,completions,hover,relationHover};
+}
+
+function describe(target,label){
+  return [label,...Object.entries(target.attributes||{}).map(([name,value])=>name+' = '+JSON.stringify(value))].join('\n');
+}
+
+// Keep topic, ontology and domain references separate from concept occurrences.
+const indexes=new WeakMap();
+function navigation(graph){
+  if(indexes.has(graph))return indexes.get(graph);
+  const items=[],doc=graph.documents[0].document,uri=graph.uri;
+  const groups=new Map();
+  function add(label,range,explicit=false){
+    const group=groups.get(label);
+    if(group)items.push({group,label,uri,range,explicit});
+  }
+  for(const [prefix,list] of [['#',graph.topics],['@',graph.ontologies],[':',graph.domains]]){
+    for(const group of list){
+      const label=prefix+group.name;
+      groups.set(label,group);
+      if(prefix!==':')for(const def of group.definitions)add(label,def.range);
+    }
+  }
+  for(const o of graph.occurrences){
+    const [base,...segments]=o.termId.split(':');
+    let label='',offset=base.length;
+    const pos=n=>({...o.range.start,offset:o.range.start.offset+n,character:o.range.start.character+n});
+    for(const segment of segments){
+      label+=':'+segment;
+      const start=offset+1;offset=start+segment.length;
+      add(label,{start:pos(start),end:pos(offset)},o.explicit);
+    }
+  }
+  for(const node of doc.attributions)add(node.target,node.targetRange,true);
+  indexes.set(graph,items);return items;
 }

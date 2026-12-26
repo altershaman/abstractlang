@@ -1,8 +1,8 @@
 {
   "languages": {
-    "Abstract": {
+    "abstractlang": {
       "language_servers": [
-        "abstract"
+        "abstractlang"
       ],
       "semantic_tokens": "combined",
       "format_on_save": "off",
@@ -10,6 +10,13 @@
         "enabled": true,
         "show_other_hints": true
       }
+    },
+    "Markdown": {
+      "language_servers": [
+        "abstractlang",
+        "..."
+      ],
+      "semantic_tokens": "combined"
     }
   },
   "code_lens": "off"
