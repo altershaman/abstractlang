@@ -1,7 +1,0 @@
-{
-  "name": "tree-sitter-abstractlang",
-  "version": "0.1.0",
-  "private": true,
-  "type": "commonjs",
-  "license": "MIT"
-}

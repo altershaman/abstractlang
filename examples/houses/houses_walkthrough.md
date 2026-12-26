@@ -2,9 +2,9 @@
 
 ## Step 0. Open the start file
 
-1. Download [houses_walktrough_start.abstract](houses_walktrough_start.abstract) or use a copy from this repository.
-2. Open the standalone Origami viewer (`origami_std.html`) in your browser. You’ll need the viewer separately from this repository.
-3. Click **Open** and select `houses_walktrough_start.abstract`. Open the same file in a text editor so you can compare the judgments with the diagram.
+1. Download [Origami](../../origami.html) and [houses_walkthrough_start.abstract](houses_walkthrough_start.abstract). On GitHub, use **Download raw file** for each.
+2. Open `origami.html` in your browser.
+3. Click **Open** and select `houses_walkthrough_start.abstract`. Open the same file in a text editor so you can compare the judgments with the diagram.
 
 When you click **Save**, your browser may download a new copy. Continue with the most recently saved file in both Origami and your editor.
 
@@ -239,7 +239,7 @@ Do we need street addresses to see how a building is put together? Let’s keep 
 
 Look at the saved file. The two lines beginning with `building.location@buildings` are gone. The address judgments, their titles and the `@ownership` block are unchanged.
 
-Compare your saved file with the [completed walkthrough](houses_walktrough_complete.abstract). In `buildings` you can explore the parts and kinds of buildings. In `ownership` you can see who owns each home and where it is.
+Compare your saved file with the [completed walkthrough](houses_walkthrough_complete.abstract). In `buildings` you can explore the parts and kinds of buildings. In `ownership` you can see who owns each home and where it is.
 
 ## Further reading
 

@@ -1,8 +1,8 @@
 # abstract language core: syntax and semantics
 
-This document defines the minimal language. It specifies what it expresses, independently of conventions for composing consistent documents and independently of applications or implementations.
+This document defines the syntax and semantics of abstractlang 1.0.0. Each `.abstract` file is interpreted independently. Opening another file leaves the first file’s concepts, judgments and attributes unchanged.
 
-The [Willow Lane walkthrough](../examples/houses/houses_walktrough.md) introduces judgments, topics and ontologies. Its [completed file](../examples/houses/houses_walktrough_complete.abstract) shows how they work together.
+The [Willow Lane walkthrough](../examples/houses/houses_walkthrough.md) introduces judgments, topics and ontologies. Its [completed file](../examples/houses/houses_walkthrough_complete.abstract) shows how they work together.
 
 ## Judgment, relationship and term
 
@@ -15,7 +15,7 @@ house.address1::building.location
 building.location::object.spatial
 ```
 
-> A set of judgments records **knowledge claims**. These judgments can be written and kept in an **abstract language document** (see [document.md](document.md)).
+> An **abstract language document** records **knowledge claims** as judgments, together with the declarations that organize and describe them.
 
 Each side of a judgment is a **relation expression** with two terms joined by a dot. In the first judgment, `roof.building` is on the left and `part.whole` is on the right. Notice how `building.location` appears on the right in the second judgment and on the left in the third. Outside a judgment, a relation expression states only that its terms are related. It asserts no abstraction and has no privileged orientation.
 
@@ -52,15 +52,15 @@ Reversal equivalence and the structures it helps distinguish are described in [c
 
 ## Taxonomy
 
-Interpreting all judgments in one document yields a **taxonomy**, a graph of relations. An affirmative judgment connects a concretization to an abstraction. A negation records a claim about that correspondence and supplies no positive path. A taxonomy can contain cycles or conflicting claims. The standard tools report these findings and retain the judgments.
+Interpreting all judgments in one document yields a **taxonomy**, a graph of relations. An affirmative judgment connects a concretization to an abstraction. A negation records a claim about that correspondence and supplies no positive path. A taxonomy can contain cycles or conflicting claims. These findings leave the recorded judgments intact.
 
 ## Domains, topics and ontologies
 
-A **domain** qualifies a concept. In a house, a wooden beam supports the roof and a beam of sunlight passes through a window. The names `beam:construction` and `beam:physics` distinguish these two concepts. A colon extends the domain path. In `beam:construction:roof`, the domain `construction:roof` belongs to `construction`.
+A **domain** qualifies a concept. In a house, a wooden beam supports the roof and a beam of sunlight passes through a window. The names `beam:construction` and `beam:physics` distinguish these two concepts. A colon extends the domain path. In `beam:construction:roof`, the domain `construction:roof` belongs to `construction`. Selecting a domain includes judgments that mention a concept in that domain or any of its subdomains, on either side of the judgment.
 
-A **topic** groups authored judgments. A header such as `#houses` applies until the next header or the end of the document. A dot marks a subtopic. Selecting `#houses` includes judgments under `#houses.sunlight`. Repeating a header returns to the same topic. Earlier judgments with no header have no topic. Topic membership leaves concept identity unchanged.
+A **topic** groups authored judgments. A header such as `#houses` applies until the next header or the end of the document. A dot marks a subtopic. Selecting `#houses` includes judgments under `#houses.sunlight`. Repeating a header returns to the same topic. A subtopic can appear before its parent or without a separate parent header. Judgments before the first header have no topic. A topic includes both affirmative and negating judgments. Topic membership leaves concept identity unchanged.
 
-An **ontology** selects abstractions by name and includes the judgments reached by following their positive concretization paths. Write `relation@ontology` for each membership. Repeated memberships contribute once. Membership never asserts a judgment.
+An **ontology** selects abstractions by name and includes the judgments reached by following their positive concretization paths. Write `relation@ontology` for each membership. Repeated memberships contribute once. Membership never asserts a judgment. A facet can be selected before its first use as an abstraction. Following a facet through the taxonomy includes indirect concretizations, stops at visited relations and follows only affirmative judgments.
 
 ```abstractlang
 #houses
@@ -73,7 +73,9 @@ beam:physics.window:construction::light.opening
 part.whole@buildings
 ```
 
-The `construction` domain appears in all three judgments. The `buildings` ontology selects the first two through `part.whole`. The third judgment relates two concepts from different domains. It shares `window:construction` with the second judgment. See [knowledge structures](../extensions/knowledge-structures/README.md) for more on each selection.
+The `construction` domain appears in all three judgments. The `buildings` ontology selects the first two through `part.whole`. The third judgment relates two concepts from different domains. It shares `window:construction` with the second judgment. Selecting `#houses` includes all three judgments. Selecting `#houses.sunlight` includes only the last one.
+
+Selecting several domains or several topics combines their judgments. In Origami, **out of domains** selects judgments with no qualified concepts and **out of topics** selects judgments before the first topic header.
 
 ## Literal attribution
 
@@ -94,13 +96,13 @@ part.whole>title = 'Composition'
 part.whole@buildings>mode = 'nest>'
 ```
 
-An attribute on `part.whole@buildings` describes the use of `part.whole` in that ontology. Other ontologies can give the same relation different values. The assignment can precede or follow the membership declaration. It does not declare membership by itself. The [ontology block shorthand](sugar.md#ontology-blocks) combines both in one line.
+An attribute on `part.whole@buildings` describes the use of `part.whole` in that ontology. Origami interprets `nest>` here by drawing parts inside their whole. Applications decide how to present these values. Other ontologies can give the same relation different values. The assignment can precede or follow the membership declaration. It does not declare membership by itself. The [ontology block shorthand](sugar.md#ontology-blocks) combines both in one line.
 
 A concept inherits attributes from shorter prefixes of its name. Here `beam:construction` inherits the title `Beam` from `beam`. For each attribute the most specific value wins. An attribute on `:construction` describes the domain itself. It does not become an attribute of every concept in that domain. A relation and its reversal share attributes. An attribution on a topic leaves the current topic unchanged.
 
-The standard tools warn about an unknown target or a repeated assignment on the same target. They retain all assignments for inspection and use the first value for repeats. A prefix can supply inherited values even if it has no separate occurrence in a judgment.
+An unknown target or a repeated assignment on the same target raises a warning. The first value applies when an assignment is repeated. A prefix can supply inherited values even if it has no separate occurrence in a judgment.
 
-Values are single-line strings in single or double quotes, finite decimal numbers or the booleans `true` and `false`. Strings support JSON escapes and an escaped single quote inside single quotes. Numbers follow JSON number syntax. Attribute names are ordinary words. Applications decide how to use them.
+Values are single-line strings in single or double quotes, finite decimal numbers or the booleans `true` and `false`. Strings support JSON escapes and an escaped single quote inside single quotes. Numbers follow JSON number syntax. Attribute names are ordinary words.
 
 ## Repeated abstraction terms
 
@@ -142,4 +144,4 @@ end_of_line = "\n" | "\r\n" ;
 
 A core statement occupies one physical line. Spaces and tabs may surround operators. Keep names, domain paths, attribution targets and `::` intact. A comment starts with `//` outside a string. The characters `*`, `?`, `&` and `|` are reserved for future queries. They can appear in strings and comments.
 
-[Shorthand](sugar.md) covers chains, indentation and ontology blocks. [Document boundaries](document.md) explain what belongs outside the single-file language.
+[Shorthand](sugar.md) covers chains, indentation and ontology blocks.

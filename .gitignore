@@ -1,3 +1,10 @@
 node_modules/
 dist/
 *.tgz
+
+# Local build artifacts left when switching from a development branch.
+/ide/.cache/
+/ide/zed/server/
+/ide/zed/extension.wasm
+/ide/zed/target/
+/ide/zed/grammars/
