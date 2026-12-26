@@ -1,0 +1,4 @@
+// Walkthrough step 1
+walls.building::part.whole
+basement.building::part.whole
+roof.building::part.whole
