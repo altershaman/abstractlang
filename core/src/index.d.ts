@@ -10,8 +10,8 @@ export interface Membership {kind:'Membership';name:string;nameRange:Range;range
 export type Literal=string|number|boolean;
 export type Attributes=Record<string,Literal>;
 export interface Attribution extends Statement {
-  kind:'Attribution';targetKind:'concept'|'relation'|'domain'|'topic'|'ontology';
-  target:string;key:string;value:Literal;targetRange:Range;keyRange:Range;valueRange:Range;pair?:Pair
+  kind:'Attribution';targetKind:'concept'|'relation'|'domain'|'topic'|'ontology'|'membership';
+  target:string;key:string;value:Literal;targetRange:Range;keyRange:Range;valueRange:Range;pair?:Pair;ontology?:string;ontologyRange?:Range
 }
 export type CoreStatement=Judgment|TopicHeader|Membership|Attribution;
 export interface Document {
@@ -26,8 +26,8 @@ export interface ContextTerm {id:string;word:string;reference:string;conceptId:s
 export interface Relation {id:string;pair:Pair;label:string;definitions:(Location&{pair:Pair})[];attributes:Attributes}
 export interface Group {name:string;parent:string|null;definitions:Location[];attributes:Attributes}
 export type Domain=Group;
-export interface Ontology extends Group {relationIds:string[];facets:string[]}
-export interface InterpretedJudgment extends Judgment {uri:string;domains:string[];concreteId:string;abstractId:string;matching:number}
+export interface Ontology extends Group {relationIds:string[];facets:string[];membershipAttributes:Record<string,Attributes>}
+export interface InterpretedJudgment extends Judgment {uri:string;domains:string[];topicPath:string[];concreteId:string;abstractId:string;matching:number}
 export interface Collision {kind:'contradiction'|'entanglement'|'cycle';relationIds?:string[];concreteId?:string;abstractId?:string;judgments:InterpretedJudgment[];range?:Range;uri?:string}
 export interface Interpretation {
   valid:boolean;uri:string;documents:{uri:string;document:Document}[];

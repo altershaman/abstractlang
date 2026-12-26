@@ -13,11 +13,11 @@ export function selectDomain(graph,names=null,{outOfDomains=false}={}){
   return graph.judgments.filter(j=>j.domains.some(d=>selected.has(d))||(outOfDomains&&!j.domains.length));
 }
 
-/** A header groups exactly the following authored judgments, including negations. */
+/** Selecting a topic includes descendants and preserves each written claim once. */
 export function selectTopic(graph,names=null,{outOfTopics=false}={}){
   if(names==null&&!outOfTopics)return [...graph.judgments];
   const selected=selectedNames(names??[],graph.topics,'topic');
-  return graph.judgments.filter(j=>selected.has(j.topic)||(outOfTopics&&j.topic===null));
+  return graph.judgments.filter(j=>j.topicPath.some(name=>selected.has(name))||(outOfTopics&&j.topic===null));
 }
 
 /** Follow positive concretization paths once, preserving order and repeated claims. */

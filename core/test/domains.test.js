@@ -5,9 +5,18 @@ import {parse,interpret,expand,selectDomain,selectTopic,selectOntology} from '..
 test('headers scope judgments, chains and blocks; names are explicit and repeatable',()=>{
  const source='root.item::entity.kind\n#cars\nengine.car::part.whole::element.system\nwheel.car\n    ::part.whole\n#cars.motors\npiston.engine::part.whole\n#motors\nrotor.motor::part.whole\n#cars\ndoor.car::part.whole';
  const graph=interpret(source);assert(graph.valid,JSON.stringify(graph.diagnostics));
- assert.deepEqual(graph.topics.map(d=>[d.name,d.parent,d.definitions.length]),[['cars',null,2],['cars.motors',null,1],['motors',null,1]]);
+ assert.deepEqual(graph.topics.map(d=>[d.name,d.parent,d.definitions.length]),[['cars',null,2],['cars.motors','cars',1],['motors',null,1]]);
  assert.deepEqual(graph.judgments.map(j=>j.topic),[null,'cars','cars','cars','cars.motors','motors','cars']);
  const again=interpret(expand(source).text);assert(again.valid);assert.deepEqual(again.judgments.map(j=>j.topic),graph.judgments.map(j=>j.topic));
+});
+
+test('topic paths include descendants, preserve negations and do not match similar names',()=>{
+ const g=interpret('a.b::p.q\n#spatial.construction.doors\nx.y!p.q\n#other\nk.l::p.q\n#spatial\ns.t::p.q\n#spatial.ownership\nb.h::p.q\n#spatially\ni.j::p.q');
+ assert.deepEqual(g.topics.map(t=>t.parent),[null,'spatial','spatial.construction',null,'spatial',null]);
+ assert.deepEqual(selectTopic(g,'spatial'),[g.judgments[1],g.judgments[3],g.judgments[4]]);
+ assert.deepEqual(selectTopic(g,['spatial','spatial.ownership']),selectTopic(g,'spatial'));
+ assert.deepEqual(selectTopic(g,'spatial.construction'),[g.judgments[1]]);
+ assert.deepEqual(selectTopic(g,[],{outOfTopics:true}),[g.judgments[0]]);
 });
 
 test('domains select shared and nested concept paths across topics, without merging concepts',()=>{

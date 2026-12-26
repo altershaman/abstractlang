@@ -5,10 +5,10 @@ The library interprets a single string without filesystem access. See the [langu
 ```js
 import {parse, interpret, expand, selectOntology} from '@abstractlang/core';
 
-const doc = parse("engine:test.car::part.whole\npart.whole@structure\nengine>title = 'Engine'");
+const doc = parse("house.address1::building.location\nbuilding.location@ownership\naddress1>title = '120 Willow Lane'");
 const graph = interpret(doc);
-console.log(graph.resolveReference('engine:test').attributes.title);
-console.log(selectOntology(graph, 'structure').length);
+console.log(graph.resolveReference('address1').attributes.title);
+console.log(selectOntology(graph, 'ownership').length);
 console.log(expand(doc).text);
 ```
 

@@ -1,0 +1,26 @@
+// Walkthrough step 1
+walls.building::part.whole
+basement.building::part.whole
+roof.building::part.whole
+building.location::object.spatial
+
+#bob
+bob.house::owner.property
+house.building::subclass.class
+house.address1::building.location
+
+#alice
+alice.cottage::owner.property
+cottage.building::subclass.class
+cottage.address2::building.location
+
+address1>title = '120 Willow Lane'
+address2>title = '125 Willow Lane'
+
+part.whole@buildings
+part.whole@buildings>mode = 'nest>'
+subclass.class@buildings
+
+@ownership
+    owner.property
+    building.location>mode = 'tag>'

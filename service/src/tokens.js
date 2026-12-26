@@ -22,6 +22,7 @@ export function semanticTokens(document,{graph}={}){
   for(const j of document.expanded){mark(j.concrete,'concretization');mark(j.abstract,'abstraction');}
   for(const m of document.memberships)mark(m.pair,'abstraction');
   for(const a of document.attributions){
+    if(a.targetKind==='membership')mark(a.pair,'abstraction');
     typed.set(a.keyRange.start.offset,{range:a.keyRange,type:'property'});
     typed.set(a.valueRange.start.offset,{range:a.valueRange,type:typeof a.value==='boolean'?'keyword':typeof a.value});
   }

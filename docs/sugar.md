@@ -7,16 +7,16 @@ This document defines optional shorthand for [the core language](core.md). Short
 When an abstraction uses the same word in both endpoint positions, it may be written once after a leading dot:
 
 ```abstractlang
-bob.rob::.brother
+bob.alice::.neighbor
 ```
 
 This expands to:
 
 ```abstractlang
-bob.rob::brother.brother
+bob.alice::neighbor.neighbor
 ```
 
-The abstraction word is required. The incomplete expression `bob.rob::.` is invalid.
+The abstraction word is required. The incomplete expression `bob.alice::.` is invalid.
 
 ## Ontology blocks
 
@@ -34,6 +34,24 @@ component.system@composition
 ```
 
 The block contains one or more relations. Dedenting ends it. No separate ontology declaration is required.
+
+A row can declare a membership and assign one attribute to it.
+
+```abstractlang
+@buildings
+    part.whole>mode = 'nest>'
+    subclass.class
+```
+
+This expands to three statements.
+
+```abstractlang
+part.whole@buildings
+part.whole@buildings>mode = 'nest>'
+subclass.class@buildings
+```
+
+Write additional attributes on separate lines using the full membership target. Outside the block, `part.whole>mode` targets the relation itself.
 
 ## Chains and indentation
 
@@ -117,24 +135,24 @@ A blank line, a completed statement or the end of the enclosing block ends the p
 A header ending in a dot supplies the first term of each child's concrete relation expression:
 
 ```abstractlang
-car.
-    engine::whole.part
-    wheel::whole.part
+building.
+    roof::whole.part
+    walls::whole.part
 ```
 
 The equivalent leading-dot form is:
 
 ```abstractlang
-car
-    .engine::whole.part
-    .wheel::whole.part
+building
+    .roof::whole.part
+    .walls::whole.part
 ```
 
 Both expand to:
 
 ```abstractlang
-car.engine::whole.part
-car.wheel::whole.part
+building.roof::whole.part
+building.walls::whole.part
 ```
 
 The header supplies only the first endpoint of each child's concrete relation. A domain path on that endpoint is repeated as written.
@@ -162,4 +180,4 @@ Each header supplies the first term of each child's concrete relation expression
 
 ### Limits
 
-Every unfinished expression must expand to complete statements. A bare `!` cannot open a block. Negation connects exactly two relation expressions. Topic headers, attributions and ontology memberships belong at the top level and end pending groups.
+Every unfinished expression must expand to complete statements. A bare `!` cannot open a block. Negation connects exactly two relation expressions. Topic headers, standalone attributions and ontology declarations belong at the top level and end pending groups.

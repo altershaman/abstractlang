@@ -21,6 +21,7 @@ export function interpret(input,options={}){
   function group(map,name,range,parent=null){
     if(!map.has(name))map.set(name,{name,parent,definitions:[],attributes:attributes()});
     const item=map.get(name);
+    if(!range)return item;
     if(!groupOffsets.has(item))groupOffsets.set(item,new Set());
     const offsets=groupOffsets.get(item);
     if(!offsets.has(range.start.offset)){
@@ -47,6 +48,19 @@ export function interpret(input,options={}){
     }
     return id;
   }
+  // Keep the written topic on each judgment and share its ancestry across the group.
+  const topicPaths=new Map([[null,[]]]);
+  for(const header of document.topics){
+    let parent=null;
+    const path=[];
+    for(const segment of header.name.split('.')){
+      const name=parent?parent+'.'+segment:segment;
+      group(topics,name,name===header.name?header.nameRange:null,parent);
+      path.push(name);
+      parent=name;
+    }
+    topicPaths.set(header.name,path);
+  }
   for(const node of document.expanded){
     const concreteId=relation(node.concrete),abstractId=relation(node.abstract);
     const names=new Set();
@@ -58,14 +72,13 @@ export function interpret(input,options={}){
         names.add(name);parent=name;
       }
     }
-    const j={...node,uri,concreteId,abstractId,domains:[...names],matching:orientation(node.concrete)^orientation(node.abstract)};
+    const j={...node,uri,concreteId,abstractId,domains:[...names],topicPath:topicPaths.get(node.topic),matching:orientation(node.concrete)^orientation(node.abstract)};
     judgments.push(j);
     if(!node.negated){
       if(!outgoing.has(concreteId))outgoing.set(concreteId,[]);
       outgoing.get(concreteId).push(j);
     }
   }
-  for(const header of document.topics)group(topics,header.name,header.nameRange);
   function referencePair(pair){
     for(const atom of members(pair)){
       const entry=terms.get(atom.name);
@@ -75,9 +88,10 @@ export function interpret(input,options={}){
   const abstractions=new Set(judgments.map(j=>j.abstractId));
   for(const {name,nameRange,pair} of document.memberships){
     const ontology=group(ontologies,name,nameRange),id=contextKey(pair);
-    ontology.relationIds??=[];ontology.facets??=[];
+    ontology.relationIds??=[];ontology.facets??=[];ontology.membershipAttributes??=Object.create(null);
     if(!ontology.relationIds.includes(id)){
       ontology.relationIds.push(id);ontology.facets.push(termText(pair));
+      ontology.membershipAttributes[termText(pair)]=attributes();
     }
     referencePair(pair);
     if(!abstractions.has(id))warn('unknown-abstraction',termText(pair)+' is not used as an abstraction in this document.',pair.range);
@@ -102,7 +116,12 @@ export function interpret(input,options={}){
       if(terms.has(target))occurrence(terms.get(target),node.targetRange,true);
     }else if(pair){
       referencePair(pair);
-      values=relations.get(contextKey(pair))?.attributes;
+      const id=contextKey(pair);
+      if(targetKind==='membership'){
+        const ontology=ontologies.get(node.ontology);
+        const facet=ontology?.facets[ontology.relationIds.indexOf(id)];
+        if(facet)values=ontology.membershipAttributes[facet];
+      }else values=relations.get(id)?.attributes;
     }else values=targets[targetKind].get(target.slice(1))?.attributes;
     if(!values)warn('unknown-target','Unknown attribution target '+target+'.',node.targetRange);
     else if(Object.hasOwn(values,key))warn('repeated-attribute','Repeated '+target+'>'+key+'. The first value is retained.',node.keyRange);

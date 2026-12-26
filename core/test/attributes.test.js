@@ -1,10 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {interpret,expand,parse,print} from '@abstractlang/core';
 
 test('five attribution targets survive canonical expansion without altering the taxonomy',()=>{
- const src=readFileSync(new URL('../../examples/vehicle.abstract',import.meta.url),'utf8');
+ const src=`#production
+engine:manufacturing.car:manufacturing::part.whole
+wheel.car:manufacturing::part.whole
+engine:manufacturing:prototype.car:prototype::part.whole
+#maintenance
+engine:manufacturing.inspection::subject.operation
+road.car:manufacturing!part.whole
+@structure
+    part.whole
+subject.operation@service
+#production>title = 'Vehicle production'
+:manufacturing>title = 'Manufacturing'
+:manufacturing:prototype>title = 'Prototype manufacturing'
+engine>title = 'Engine'
+engine:manufacturing>cost = 1200
+engine:manufacturing:prototype>approved = false
+part.whole>title = 'Composition'
+@structure>title = 'Vehicle structure'`;
  for(const g of [interpret(src),interpret(expand(src).text,{syntax:'core'})]){
   assert.deepEqual(g.diagnostics,[]);assert.equal(g.judgments.length,5);
   assert.equal(g.resolveReference('engine'),null);
@@ -15,6 +31,38 @@ test('five attribution targets survive canonical expansion without altering the 
   assert.equal(g.topics[0].attributes.title,'Vehicle production');
  }
 });
+test('membership attributes are scoped, independent of order and preserved in expanded syntax',()=>{
+ const source=`a.b::part.whole
+c.d::building.address:spatial
+part.whole>title = 'Structure'
+part.whole@one>mode = 'edge'
+part.whole@one
+whole.part@one>priority = 2
+@two
+    part.whole>mode = 'nest>' // block form
+    building.address:spatial>visible = false
+part.whole@two>note = 'other'`;
+ const expanded=expand(source);
+ assert(expanded.complete);
+ assert.match(expanded.text,/part\.whole@two\npart\.whole@two>mode = "nest>"/);
+ for(const graph of [interpret(source),interpret(expanded.text,{syntax:'core'})]){
+  assert.deepEqual(graph.diagnostics,[]);
+  assert.equal(graph.judgments.length,2);
+  const [one,two]=graph.ontologies;
+  assert.deepEqual({...one.membershipAttributes['part.whole']},{mode:'edge',priority:2});
+  assert.deepEqual({...two.membershipAttributes['part.whole']},{mode:'nest>',note:'other'});
+  assert.equal(two.membershipAttributes['building.address:spatial'].visible,false);
+  assert.deepEqual({...graph.relations.find(r=>r.label==='part.whole').attributes},{title:'Structure'});
+ }
+});
+test('membership attributes require membership and duplicates retain the first value',()=>{
+ const graph=interpret("a.b::c.d\n@one\n    c.d>key = false\nd.c@one>key = 1\nc.d@two>mode = 'edge'");
+ assert.deepEqual(graph.diagnostics.map(d=>d.code),['repeated-attribute','unknown-target']);
+ assert.equal(graph.ontologies.length,1);
+ assert.equal(graph.ontologies[0].membershipAttributes['c.d'].key,false);
+ for(const text of ['a@one>key=2','@one\n    a>key=1','@one\n    a.b@two>key=2'])assert(!interpret(text).valid,text);
+});
+
 test('typed scalar literals, escaping, nearest overrides, repeated assignments and unknown targets',()=>{
  const src=String.raw`a>title = 'I\'m // "here"' // ignored
 a>x = -0.5e2

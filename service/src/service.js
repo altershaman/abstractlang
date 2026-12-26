@@ -116,6 +116,9 @@ function navigation(graph){
       add(label,{start:pos(start),end:pos(offset)},o.explicit);
     }
   }
-  for(const node of doc.attributions)add(node.target,node.targetRange,true);
+  for(const node of doc.attributions){
+    if(node.ontologyRange)add('@'+node.ontology,node.ontologyRange,true);
+    else add(node.target,node.targetRange,true);
+  }
   indexes.set(graph,items);return items;
 }

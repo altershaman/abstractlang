@@ -2,25 +2,26 @@
 
 This document defines the minimal language. It specifies what it expresses, independently of conventions for composing consistent documents and independently of applications or implementations.
 
+The [Willow Lane walkthrough](../examples/houses/houses_walktrough.md) introduces judgments, topics and ontologies. Its [completed file](../examples/houses/houses_walktrough_complete.abstract) shows how they work together.
+
 ## Judgment, relationship and term
 
 A **judgment** asserts that the relationship on its right is, or is not, an [abstraction](abstraction.md) of the relationship on its left.
 
 ```abstractlang
 // Three judgments
-engine.car::part.whole
-wheels.car::part.whole
-driver.car::operator.machine
+roof.building::part.whole
+house.address1::building.location
+building.location::object.spatial
 ```
 
-A set of judgments records **knowledge claims**. These judgments can be written and kept in an **abstract language document** (see [document.md](document.md)).
+> A set of judgments records **knowledge claims**. These judgments can be written and kept in an **abstract language document** (see [document.md](document.md)).
 
+Each side of a judgment is a **relation expression** with two terms joined by a dot. In the first judgment, `roof.building` is on the left and `part.whole` is on the right. Notice how `building.location` appears on the right in the second judgment and on the left in the third. Outside a judgment, a relation expression states only that its terms are related. It asserts no abstraction and has no privileged orientation.
 
-A judgment has two sides, each written as a relation expression: two related terms joined by a dot. In the examples, `engine.car`, `wheels.car` and `driver.car` occupy the left side; `part.whole` and `operator.machine` occupy the right. Outside a judgment, a relation expression states only that its terms are related; it asserts no abstraction and has no privileged orientation.
+`roof`, `building` and `address1` are **words**. A **term** is an occurrence of a concept name in a judgment.
 
-`engine`, `car`, `part`, `whole`, `wheels` and `driver` are **words** — written symbols. A **term** is an occurrence of a concept name in a judgment.
-
-A **concept** has a name, such as `engine`. A domain can qualify the name, as in `engine:manufacturing`. Within one document, occurrences of the same complete name denote the same concept. A different domain path identifies a distinct concept.
+> A **concept** has a name, such as `roof`. A domain can qualify the name, as in `roof:construction`. Within one document, occurrences of the same complete name denote the same concept. A different domain path identifies a distinct concept.
 
 *How concepts are represented or stored, and how references are resolved computationally, are matters of implementation outside the language specification.*
 
@@ -55,43 +56,47 @@ Interpreting all judgments in one document yields a **taxonomy**, a graph of rel
 
 ## Domains, topics and ontologies
 
-A **domain** qualifies a concept. Several concepts can share a domain, and a judgment can relate concepts across domains. A colon extends the domain path. In `engine:manufacturing:prototype`, the domain `manufacturing:prototype` belongs to `manufacturing`.
+A **domain** qualifies a concept. In a house, a wooden beam supports the roof and a beam of sunlight passes through a window. The names `beam:construction` and `beam:physics` distinguish these two concepts. A colon extends the domain path. In `beam:construction:roof`, the domain `construction:roof` belongs to `construction`.
 
-A **topic** groups authored judgments. A header such as `#production` applies until the next header or the end of the document. Repeating the header returns to the same topic. Earlier judgments with no header have no topic. Topic membership leaves concept identity unchanged.
+A **topic** groups authored judgments. A header such as `#houses` applies until the next header or the end of the document. A dot marks a subtopic. Selecting `#houses` includes judgments under `#houses.sunlight`. Repeating a header returns to the same topic. Earlier judgments with no header have no topic. Topic membership leaves concept identity unchanged.
 
 An **ontology** selects abstractions by name and includes the judgments reached by following their positive concretization paths. Write `relation@ontology` for each membership. Repeated memberships contribute once. Membership never asserts a judgment.
 
 ```abstractlang
-#production
-engine:manufacturing.car:manufacturing::part.whole
-wheel.car:manufacturing::part.whole
-#maintenance
-engine:manufacturing.engine:maintenance::product.subject
+#houses
+beam:construction.building::part.whole
+window:construction.building::part.whole
 
-part.whole@structure
+#houses.sunlight
+beam:physics.window:construction::light.opening
+
+part.whole@buildings
 ```
 
-The `manufacturing` domain appears in all three judgments. The first two share a topic and belong to `structure`. The last judgment involves two domains. See [knowledge structures](../extensions/knowledge-structures/README.md) for selections.
+The `construction` domain appears in all three judgments. The `buildings` ontology selects the first two through `part.whole`. The third judgment relates two concepts from different domains. It shares `window:construction` with the second judgment. See [knowledge structures](../extensions/knowledge-structures/README.md) for more on each selection.
 
 ## Literal attribution
 
-An attribution supplies a named value to a concept, relation, domain, topic or ontology. Only judgments contribute relations to the taxonomy.
+An attribution supplies a named value to a concept, relation, domain, topic, ontology or ontology membership. Only judgments contribute relations to the taxonomy.
 
 ```abstractlang
-#production
-engine:manufacturing.car::part.whole
-part.whole@structure
+#houses
+beam:construction.building::part.whole
+part.whole@buildings
 
-engine>title = 'Engine'
-engine:manufacturing>cost = 1200
-engine:manufacturing>approved = false
+beam>title = 'Beam'
+beam:construction>length = 4
+beam:construction>painted = false
 part.whole>title = 'Composition'
-:manufacturing>title = 'Manufacturing'
-#production>title = 'Vehicle production'
-@structure>title = 'Vehicle structure'
+:construction>title = 'Construction'
+#houses>title = 'Houses on Willow Lane'
+@buildings>title = 'Buildings'
+part.whole@buildings>mode = 'nest>'
 ```
 
-A concept inherits attributes from shorter prefixes of its name. For each attribute the most specific value wins. An attribute on `:manufacturing` describes the domain itself. It does not become an attribute of every concept in that domain. A relation and its reversal share attributes. An attribution on a topic leaves the current topic unchanged.
+An attribute on `part.whole@buildings` describes the use of `part.whole` in that ontology. Other ontologies can give the same relation different values. The assignment can precede or follow the membership declaration. It does not declare membership by itself. The [ontology block shorthand](sugar.md#ontology-blocks) combines both in one line.
+
+A concept inherits attributes from shorter prefixes of its name. Here `beam:construction` inherits the title `Beam` from `beam`. For each attribute the most specific value wins. An attribute on `:construction` describes the domain itself. It does not become an attribute of every concept in that domain. A relation and its reversal share attributes. An attribution on a topic leaves the current topic unchanged.
 
 The standard tools warn about an unknown target or a repeated assignment on the same target. They retain all assignments for inspection and use the first value for repeats. A prefix can supply inherited values even if it has no separate occurrence in a judgment.
 
@@ -99,19 +104,19 @@ Values are single-line strings in single or double quotes, finite decimal number
 
 ## Repeated abstraction terms
 
-An abstraction may use the same word in both endpoint positions:
+An abstraction may use the same word in both endpoint positions.
 
 ```abstractlang
-bob.rob::brother.brother
+bob.alice::neighbor.neighbor
 ```
 
-Both concrete endpoints correspond to the abstract term `brother`. This does not require `bob` and `rob` to denote the same concept.
+Both Bob and Alice correspond to `neighbor`. They remain distinct people.
 
 ```abstractlang
-bob.rob::sibling.sibling
+bob.alice::friend.friend
 ```
 
-This uses another context. The language does not infer a relationship between `brother.brother` and `sibling.sibling` from their word meanings. The shorthand for repeated abstraction terms is defined in [sugar.md](sugar.md), separately from the core syntax.
+This judgment makes a separate claim about the same people. The language does not infer friendship from being neighbors. See the [shorthand for repeated abstraction terms](sugar.md#shared-abstraction-term).
 
 ## Syntax
 
@@ -129,7 +134,7 @@ topic       = "#", word, { ".", word } ;
 ontology    = "@", word ;
 membership  = relation, ontology ;
 attribution = target, ">", word, "=", literal ;
-target      = concept | relation | ":", domain | topic | ontology ;
+target      = concept | relation | ":", domain | topic | ontology | membership ;
 literal     = string | number | "true" | "false" ;
 comment     = "//", { ? any character except a line ending ? } ;
 end_of_line = "\n" | "\r\n" ;

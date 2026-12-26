@@ -1,19 +1,22 @@
 # abstract language
+
 *Abstractlang is a language for humans and AI to express, examine and develop understanding together. It records knowledge claims through judgments about relationships and their abstractions. [More reasoning...](docs/why.md)*
 
 ```abstractlang
-// affirmative judgments
-roof.house::part.whole              // claim that part.whole relation is abstarction above roof.house relation
-house.address::building.location        // another judgment comprising 'house' -- the word symbolizing concept percepted
-building.location::object.spatial   // abstractions are chaining and forming tree-like structures
+// Affirmative judgments
+roof.building::part.whole          // part.whole is an abstraction of roof.building.
+house.address1::building.location  // The address tells us where the house is.
+building.location::object.spatial  // building.location is itself a concretization.
 
-// negating judgment
-house.address!part.whole            // claim that part.whole relation is not abstracting house.address relation
+// Negating judgment
+house.address1!part.whole          // The address is not a physical part of the house.
 ```
-These two expresson types could cover what we know and how we know anything. That's the core of abstractlang. [Core and more...](docs/core.md)
 
+These two types of expression could capture what we know and how we know it.
 
-Try the [vehicle example](examples/vehicle.abstract). It uses a single file to distinguish concepts by domain, group claims into topics, select abstractions for ontologies and attach literal values.
+Start with [Two homes on Willow Lane](examples/houses/houses_walktrough.md). Open the [start file](examples/houses/houses_walktrough_start.abstract) in Origami and follow the walkthrough, or explore the [completed example](examples/houses/houses_walktrough_complete.abstract) to see how the same judgments support two views of the homes.
+
+The [core language specification](docs/core.md) explains the syntax and meaning of each expression, including domains and nested topics.
 
 ## Components
 
@@ -45,8 +48,8 @@ The JavaScript sources run directly. No compilation or bundle build is required 
 
 ```sh
 node lsp/bin/abstractlang-lsp.js --stdio
-node cli/bin/abstractlang.js validate --json /path/to/main.abstract
-node cli/bin/abstractlang.js inspect --json /path/to/main.abstract
+node cli/bin/abstractlang.js validate --json examples/houses/houses_walktrough_complete.abstract
+node cli/bin/abstractlang.js inspect --json examples/houses/houses_walktrough_complete.abstract
 ```
 
 Configure an IDE's LSP client to launch `node` with the absolute path to `lsp/bin/abstractlang-lsp.js` and `--stdio`. Stdout is reserved for protocol messages. See the [LSP guide](lsp/README.md) and [CLI guide](cli/README.md).

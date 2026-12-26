@@ -3,17 +3,27 @@
 An ontology selects abstractions to express an aspect of understanding, often for a specific task. It may span several topics and domains.
 
 ```abstractlang
-bolt.engine::part.whole::element.system
-engine.car::part.whole
-driver.car::operator.machine
+house.address1::building.location::object.spatial
+cottage.address2::building.location
+bob.house::owner.property
 
-@structure
-    element.system
-operator.machine@operation
+@locations
+    object.spatial
+owner.property@ownership
 ```
 
-The only direct member of `structure` is `element.system`. Following positive judgments down through `part.whole` includes the bolt and engine claims. The operation claim belongs to `operation`. Negations supply no downward paths. A visited relation is traversed once even in a cycle.
+The only direct member of `locations` is `object.spatial`. Following positive judgments down through `building.location` includes the addresses of both homes. The claim that Bob owns the house belongs to `ownership`. Negations supply no downward paths. A visited relation is traversed once even in a cycle.
 
 A membership can refer to an abstraction before it appears. The interpreter warns if the relation never occurs as an abstraction. Membership alone creates no relation in the taxonomy.
 
-Use `@structure>title = 'Structure'` to describe the ontology. Display modes and graphical notation belong to referents.
+Use `@locations>title = 'Locations'` to describe the ontology. An attribute on a membership describes how that ontology uses one relation.
+
+```abstractlang
+roof.building::part.whole
+@buildings
+    part.whole>mode = 'nest>'
+@inventory
+    part.whole>mode = 'edge'
+```
+
+Origami draws the roof inside the building in `buildings` and connects them with an edge in `inventory`. Both views use the same judgment. The language accepts any scalar attribute here. Applications define its meaning.

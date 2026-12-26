@@ -53,7 +53,7 @@ const topic=word+'(?:\\.'+word+')*';
 const topicLine=new RegExp('^#\\s*('+topic+')\\s*$','u');
 const ontologyLine=new RegExp('^@('+word+')\\s*$','u');
 const conceptPattern=new RegExp('^'+qualified+'$','u');
-const assignment=new RegExp('^('+qualified+'(?:\\.'+qualified+')?|:'+qualified+'|#'+topic+'|@'+word+')\\s*>\\s*('+word+')\\s*=\\s*','u');
+const assignment=new RegExp('^('+qualified+'(?:\\.'+qualified+'(?:@'+word+')?)?|:'+qualified+'|#'+topic+'|@'+word+')\\s*>\\s*('+word+')\\s*=\\s*','u');
 
 export function parseReference(source){
   if(typeof source!=='string')throw new TypeError('Reference source must be text.');
@@ -84,10 +84,15 @@ function attribution(text,start,ctx){
     return;
   }
   const keyStart=start+text.indexOf(key,text.indexOf('>')+1);
-  const targetKind=target.startsWith('#')?'topic':target.startsWith('@')?'ontology':target.startsWith(':')?'domain':target.includes('.')?'relation':'concept';
+  const targetKind=target.startsWith('#')?'topic':target.startsWith('@')?'ontology':target.startsWith(':')?'domain':target.includes('@')?'membership':target.includes('.')?'relation':'concept';
   const node={kind:'Attribution',target,targetKind,key,value,targetRange:ctx.range(start,start+target.length),
     keyRange:ctx.range(keyStart,keyStart+key.length),valueRange:ctx.range(from,from+literal.length)};
-  if(targetKind==='relation')node.pair=reader(target,start,ctx).relation();
+  if(targetKind==='relation'||targetKind==='membership')node.pair=reader(target,start,ctx).relation();
+  if(targetKind==='membership'){
+    const at=target.indexOf('@');
+    node.ontology=target.slice(at+1);
+    node.ontologyRange=ctx.range(start+at+1,start+target.length);
+  }
   return node;
 }
 
@@ -155,10 +160,14 @@ export function parseContextDocument(source,options={}){
       if(syntax==='core')ctx.report('non-core-syntax','Use relation@ontology in expanded syntax.',node.range);
       if(!node.children.length)ctx.report('missing-block','An ontology header requires indented relations.',node.range);
       for(const row of node.children){
-        if(row.kind!=='Expression'||row.leading||row.leadingDot||row.trailing||row.operators.length||row.children.length||row.terms[0].kind!=='Pair'){
-          ctx.report('ontology-row','An ontology row contains one relation.',row.range);continue;
+        const attributed=row.kind==='Attribution'&&row.targetKind==='relation';
+        const plain=row.kind==='Expression'&&!row.leading&&!row.leadingDot&&!row.trailing&&!row.operators.length&&row.terms[0].kind==='Pair';
+        if(row.children.length||!(plain||attributed)){
+          ctx.report('ontology-row','Expected a relation with an optional attribute.',row.range);continue;
         }
-        memberships.push({kind:'Membership',name:node.name,nameRange:node.nameRange,pair:row.terms[0],range:row.range});
+        const pair=attributed?row.pair:row.terms[0];
+        memberships.push({kind:'Membership',name:node.name,nameRange:node.nameRange,pair,range:row.range});
+        if(attributed)attributions.push({...row,targetKind:'membership',target:row.target+'@'+node.name,ontology:node.name});
       }
     }
   }
