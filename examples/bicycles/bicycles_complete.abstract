@@ -1,0 +1,56 @@
+// Bicycles walkthrough
+
+// Bicycle shop sells bicycles to people
+shop.people::supplier.customers
+//people.shop::supplier.customers    //uncomment to see entangelment
+//people.shop::customers.supplier    //uncomment to see no entangelment
+
+// Service company repairs people's bicycles
+repair.people:: provider.customers
+
+// Shop and repair promote each other
+shops.repair::customer.promoter
+repair.shops::customer.promoter      //you're good to leave this entangelment
+                                     //or you can specify relation more precise
+
+// Repair exposes every new model in their spaces and can sell them, so you can claim:
+//shop.repair::distributor.seller    //uncomment instead line 12
+
+// Shop in other hand just propose the contacts of repair to their customers:
+//repair.shop::partner.promoter      //uncomment instead line 13
+
+// Negation
+repair.shop!partner.partner
+//repair.shop::partner.partner       //uncomment to see contradiction
+                                     //this time you SHOULD to resolve collision
+
+// Say you want specify which relations tides repair and shop
+shop.repair::head_company.subsidiary
+
+// Consider that you've got knowledge through two aspects:
+// * business flows
+// * corporate structure
+// You may want to separate this into two views accordingly
+//
+// Pick corp abstractions
+partner.partner@corp
+head_company.subsidiary@corp
+// Pick biz abstractions
+supplier.customers@biz
+provider.customers@biz
+customer.promoter@biz
+distributor.seller@biz
+partner.promoter@biz
+//These above picked abstractions forms ontologies (corp and biz) coprised each of judgments composed with given abstractions and their concretizations.
+//Open origami and then this file
+
+//Attributing
+// You can pass attributes and values to concepts, relations and ontologies
+
+repair>title='Get Race'
+shop>title='General bicycles'
+shop>description='Biggest bicycles distributor'
+@corp>title='Corporate'
+@biz>title='Business'
+distributor.seller>title='redistribution'
+//See how graph representation changed
