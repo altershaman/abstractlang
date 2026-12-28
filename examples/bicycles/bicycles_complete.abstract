@@ -1,5 +1,5 @@
 // Bicycles walkthrough
-
+//Open origami_1.0.0.html, press 'Open' button and navigate to this file
 // Bicycle shop sells bicycles to people
 shop.people::supplier.customers
 //people.shop::supplier.customers    //uncomment to see entangelment
@@ -9,20 +9,21 @@ shop.people::supplier.customers
 repair.people:: provider.customers
 
 // Shop and repair promote each other
-shops.repair::customer.promoter
-repair.shops::customer.promoter      //you're good to leave this entangelment
-                                     //or you can specify relation more precise
+//shop.repair::customer.promoter       //uncomment instead line 18
+//repair.shop::customer.promoter       //uncomment instead line 21
+//                                     //you're good to leave this entangelment
+                                       //or you can specify relation more precise
 
 // Repair exposes every new model in their spaces and can sell them, so you can claim:
-//shop.repair::distributor.seller    //uncomment instead line 12
+shop.repair::distributor.seller        //comment instead line 12
 
 // Shop in other hand just propose the contacts of repair to their customers:
-//repair.shop::partner.promoter      //uncomment instead line 13
+repair.shop::partner.promoter          //comment instead line 13
 
 // Negation
 repair.shop!partner.partner
-//repair.shop::partner.partner       //uncomment to see contradiction
-                                     //this time you SHOULD to resolve collision
+//repair.shop::partner.partner        //uncomment to see contradiction
+                                      //this time you SHOULD to resolve collision
 
 // Say you want specify which relations tides repair and shop
 shop.repair::head_company.subsidiary
@@ -33,16 +34,14 @@ shop.repair::head_company.subsidiary
 // You may want to separate this into two views accordingly
 //
 // Pick corp abstractions
-partner.partner@corp
 head_company.subsidiary@corp
 // Pick biz abstractions
 supplier.customers@biz
 provider.customers@biz
-customer.promoter@biz
 distributor.seller@biz
 partner.promoter@biz
 //These above picked abstractions forms ontologies (corp and biz) coprised each of judgments composed with given abstractions and their concretizations.
-//Open origami and then this file
+//Click ontologies buttons to see how it works
 
 //Attributing
 // You can pass attributes and values to concepts, relations and ontologies
@@ -54,3 +53,10 @@ shop>description='Biggest bicycles distributor'
 @biz>title='Business'
 distributor.seller>title='redistribution'
 //See how graph representation changed
+
+// Switch to Corporate ontology
+// * press '<nest' inside facets area
+// * press 'Save' and see one more attributing appears in your file
+// @corp>mode='<nest'        //should appear
+
+//Play with 'GLOBAL' and 'God view'

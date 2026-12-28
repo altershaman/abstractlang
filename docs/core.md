@@ -2,8 +2,6 @@
 
 This document defines the syntax and semantics of abstractlang 1.0.0. Each `.abstract` file is interpreted independently. Opening another file leaves the first file’s concepts, judgments and attributes unchanged.
 
-The [Willow Lane walkthrough](../examples/houses/houses_walkthrough.md) introduces judgments, topics and ontologies. Its [completed file](../examples/houses/houses_walkthrough_complete.abstract) shows how they work together.
-
 ## Judgment, relationship and term
 
 A **judgment** asserts that the relationship on its right is, or is not, an [abstraction](abstraction.md) of the relationship on its left.
@@ -15,21 +13,19 @@ house.address1::building.location
 building.location::object.spatial
 ```
 
-> An **abstract language document** records **knowledge claims** as judgments, together with the declarations that organize and describe them.
+In **abstractlang**, you record **knowledge claims** as judgments and use declarations to organize and describe them.
 
 Each side of a judgment is a **relation expression** with two terms joined by a dot. In the first judgment, `roof.building` is on the left and `part.whole` is on the right. Notice how `building.location` appears on the right in the second judgment and on the left in the third. Outside a judgment, a relation expression states only that its terms are related. It asserts no abstraction and has no privileged orientation.
 
 `roof`, `building` and `address1` are **words**. A **term** is an occurrence of a concept name in a judgment.
 
-> A **concept** has a name, such as `roof`. A domain can qualify the name, as in `roof:construction`. Within one document, occurrences of the same complete name denote the same concept. A different domain path identifies a distinct concept.
+A **concept** has a name, such as `roof`. A domain can qualify the name, as in `roof:construction`. Within one document, occurrences of the same complete name denote the same concept. A different domain path identifies a distinct concept.
 
-*How concepts are represented or stored, and how references are resolved computationally, are matters of implementation outside the language specification.*
+*Each implementation determines how to represent and store concepts and how to resolve references.*
 
 ### Correspondence
 
 In `a.b::c.d`, the left relation expression occupies the **concrete** side, and the right relation expression occupies the **abstract** side. These sides are relative to this judgment. Neither role is an intrinsic property of a term or relation expression. The written order of the endpoints determines their correspondence with the endpoints on the other side.
-
-Written positions establish the correspondence:
 
 | Concrete endpoint | Abstract endpoint |
 |---|---|
@@ -42,13 +38,13 @@ The assertion concerns the relationship as a whole. It does not decompose into t
 
 `a.b::c.d` asserts concretization under the correspondence.
 
-`a.b!c.d` asserts that this concretization does not hold. Negation is a statement of NOT. It is neither absence of an assertion, deletion of an assertion, nor rejection of another author's assertion. It requires no previously recorded positive judgment.
+`a.b!c.d` asserts that this concretization does not hold. Negation is an explicit claim. Omitting a judgment, deleting it or rejecting another author’s assertion does not express negation. You can write a negating judgment without first recording an affirmative one.
 
 Under the same interpretation and correspondence, the positive and negative forms are opposing assertions. Both are syntactically well formed. A composition policy determines how opposing assertions are reported, accepted or resolved.
 
 ### Collisions
 
-Reversal equivalence and the structures it helps distinguish are described in [collisions.md](collisions.md).
+The [guide to collisions](collisions.md) explains when reversing the order of terms preserves a judgment and how to identify contradictions, entanglements and cycles.
 
 ## Taxonomy
 
@@ -60,7 +56,7 @@ A **domain** qualifies a concept. In a house, a wooden beam supports the roof an
 
 A **topic** groups authored judgments. A header such as `#houses` applies until the next header or the end of the document. A dot marks a subtopic. Selecting `#houses` includes judgments under `#houses.sunlight`. Repeating a header returns to the same topic. A subtopic can appear before its parent or without a separate parent header. Judgments before the first header have no topic. A topic includes both affirmative and negating judgments. Topic membership leaves concept identity unchanged.
 
-An **ontology** selects abstractions by name and includes the judgments reached by following their positive concretization paths. Write `relation@ontology` for each membership. Repeated memberships contribute once. Membership never asserts a judgment. A facet can be selected before its first use as an abstraction. Following a facet through the taxonomy includes indirect concretizations, stops at visited relations and follows only affirmative judgments.
+An **ontology** selects abstractions by name. Each selected abstraction is a **facet**. Write `relation@ontology` for each membership. Repeated memberships count only once. Membership never asserts a judgment. You can select a facet before its first use as an abstraction. Starting from each facet, the ontology follows only affirmative judgments to include direct and indirect concretizations. It stops at relations it has already visited.
 
 ```abstractlang
 #houses
@@ -98,7 +94,7 @@ part.whole@buildings>mode = 'nest>'
 
 An attribute on `part.whole@buildings` describes the use of `part.whole` in that ontology. Origami interprets `nest>` here by drawing parts inside their whole. Applications decide how to present these values. Other ontologies can give the same relation different values. The assignment can precede or follow the membership declaration. It does not declare membership by itself. The [ontology block shorthand](sugar.md#ontology-blocks) combines both in one line.
 
-A concept inherits attributes from shorter prefixes of its name. Here `beam:construction` inherits the title `Beam` from `beam`. For each attribute the most specific value wins. An attribute on `:construction` describes the domain itself. It does not become an attribute of every concept in that domain. A relation and its reversal share attributes. An attribution on a topic leaves the current topic unchanged.
+A concept inherits attributes from shorter prefixes of its name. Here `beam:construction` inherits the title `Beam` from `beam`. For each attribute, the most specific value wins. An attribute on `:construction` describes the domain itself. It does not become an attribute of every concept in that domain. A relation and its reversal share attributes. An attribution on a topic leaves the current topic unchanged.
 
 An unknown target or a repeated assignment on the same target raises a warning. The first value applies when an assignment is repeated. A prefix can supply inherited values even if it has no separate occurrence in a judgment.
 
